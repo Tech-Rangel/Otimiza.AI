@@ -2,513 +2,333 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Cofre.AI — Inteligência Financeira</title>
-  <meta name="description" content="Seu cofre digital inteligente. Controle financeiro premium na palma da mão." />
-  <meta name="theme-color" content="#060a12" />
+  <meta name="description" content="Seu cofre digital inteligente. Controle financeiro na palma da mão." />
+  <meta name="theme-color" content="#070b14" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Cofre.AI" />
-
-  <meta property="og:title" content="Cofre.AI — Inteligência Financeira" />
-  <meta property="og:description" content="Seu cofre digital inteligente. Controle premium, insights e gamificação." />
-  <meta property="og:type" content="website" />
-  <meta name="twitter:card" content="summary_large_image" />
-
+  <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="favicon.ico" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=2" />
 
-  <!-- Firebase SDK -->
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
-
-  <!-- Chart.js -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 </head>
 <body>
 
-<!-- ═══════════════ Toast Container ═══════════════ -->
+<!-- Tela de carregamento: evita "piscar" o login enquanto a sessão salva é verificada -->
+<div id="boot-screen">
+  <div class="boot-logo">cofre<span>.AI</span></div>
+  <div class="boot-spinner"></div>
+</div>
+
 <div id="toast-container" class="toast-container"></div>
 
-<!-- ═══════════════ LOGIN SCREEN ═══════════════ -->
-<div id="login-screen">
-  <div class="login-particles">
-    <div class="login-particle" style="width:300px;height:300px;top:10%;left:10%;background:radial-gradient(circle,rgba(0,208,132,0.08),transparent);animation-delay:0s;"></div>
-    <div class="login-particle" style="width:200px;height:200px;top:60%;right:10%;background:radial-gradient(circle,rgba(155,109,255,0.06),transparent);animation-delay:5s;"></div>
-    <div class="login-particle" style="width:250px;height:250px;bottom:10%;left:30%;background:radial-gradient(circle,rgba(76,139,245,0.05),transparent);animation-delay:10s;"></div>
-  </div>
-
+<!-- ═══════════════ LOGIN ═══════════════ -->
+<div id="login-screen" class="hidden">
   <div class="login-card">
     <div class="login-logo">cofre<span>.AI</span></div>
-    <div class="login-subtitle">Seu cofre digital inteligente — controle premium na palma da mão</div>
+    <div class="login-subtitle">Seu dinheiro, com clareza.</div>
 
-    <div class="login-tabs">
-      <button id="tab-login" class="login-tab active" onclick="switchLoginTab('entrar')">Entrar</button>
-      <button id="tab-register" class="login-tab" onclick="switchLoginTab('cadastrar')">Criar conta</button>
+    <div class="seg" role="tablist">
+      <button id="tab-login" class="seg-btn active" onclick="switchLoginTab('entrar')">Entrar</button>
+      <button id="tab-register" class="seg-btn" onclick="switchLoginTab('cadastrar')">Criar conta</button>
     </div>
 
-    <div id="login-error" class="login-error hidden"></div>
+    <div id="login-error" class="form-error hidden"></div>
 
-    <!-- Login Form -->
-    <div id="form-login">
-      <div class="form-group">
-        <label class="form-label">E-mail</label>
-        <input id="login-email" type="email" class="form-input" placeholder="seuemail@exemplo.com" />
+    <form id="form-login" onsubmit="event.preventDefault();handleLogin()">
+      <label class="field"><span>E-mail</span><input id="login-email" type="email" autocomplete="username" inputmode="email" placeholder="seuemail@exemplo.com" /></label>
+      <label class="field"><span>Senha</span><input id="login-password" type="password" autocomplete="current-password" placeholder="••••••••" /></label>
+      <div class="login-row">
+        <label class="check"><input id="remember-me" type="checkbox" checked /> <span>Manter conectado</span></label>
+        <button type="button" class="link-btn" onclick="handleForgotPassword()">Esqueci a senha</button>
       </div>
-      <div class="form-group">
-        <label class="form-label">Senha</label>
-        <input id="login-password" type="password" class="form-input" placeholder="••••••••" />
-      </div>
-      <button class="btn-primary" onclick="handleLogin()">Entrar</button>
-
+      <button type="submit" class="btn btn-primary btn-block">Entrar</button>
       <div class="divider"><span>ou</span></div>
-
-      <button class="btn-google" onclick="handleGoogleLogin()">
-        <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+      <button type="button" class="btn btn-ghost btn-block" onclick="handleGoogleLogin()">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
         Continuar com Google
       </button>
+    </form>
 
-      <div class="login-terms">
-        Ao entrar, você concorda com os <a>Termos de Uso</a> e <a>Privacidade</a>
-      </div>
-    </div>
-
-    <!-- Register Form -->
-    <div id="form-register" class="hidden">
-      <div class="form-group">
-        <label class="form-label">Nome completo</label>
-        <input id="reg-name" type="text" class="form-input" placeholder="Seu nome completo" />
-      </div>
-      <div class="form-group">
-        <label class="form-label">E-mail</label>
-        <input id="reg-email" type="email" class="form-input" placeholder="seuemail@exemplo.com" />
-      </div>
-      <div class="form-group">
-        <label class="form-label">Senha</label>
-        <input id="reg-password" type="password" class="form-input" placeholder="Mínimo 6 caracteres" />
-      </div>
-      <div class="form-group">
-        <label class="form-label">Confirmar senha</label>
-        <input id="reg-password2" type="password" class="form-input" placeholder="Repita a senha" />
-      </div>
-      <button class="btn-primary" onclick="handleRegister()">Criar minha conta</button>
-      <div class="login-terms">
-        Ao criar conta, você concorda com os <a>Termos de Uso</a> e <a>Privacidade</a>
-      </div>
-    </div>
+    <form id="form-register" class="hidden" onsubmit="event.preventDefault();handleRegister()">
+      <label class="field"><span>Nome</span><input id="reg-name" type="text" autocomplete="name" placeholder="Seu nome" /></label>
+      <label class="field"><span>E-mail</span><input id="reg-email" type="email" autocomplete="username" inputmode="email" placeholder="seuemail@exemplo.com" /></label>
+      <label class="field"><span>Senha</span><input id="reg-password" type="password" autocomplete="new-password" placeholder="Mínimo 6 caracteres" /></label>
+      <label class="field"><span>Confirmar senha</span><input id="reg-password2" type="password" autocomplete="new-password" placeholder="Repita a senha" /></label>
+      <button type="submit" class="btn btn-primary btn-block">Criar conta</button>
+    </form>
   </div>
 </div>
 
-<!-- ═══════════════ MAIN APP ═══════════════ -->
-<div id="main-app">
-  <!-- Topbar -->
-  <div class="topbar">
-    <div class="topbar-logo">cofre<span>.AI</span></div>
-    <div class="topbar-score" onclick="navigateTo('score')">
-      <span id="topbar-score-val" class="topbar-score-val">0</span>
-      <span class="topbar-score-lbl">score</span>
-    </div>
+<!-- ═══════════════ APP ═══════════════ -->
+<div id="main-app" class="hidden">
+  <header class="topbar">
+    <button class="icon-btn desktop-only" onclick="toggleSidebar()" aria-label="Recolher menu">☰</button>
+    <div class="brand">cofre<span>.AI</span></div>
+    <button id="health-pill" class="health-pill neutral" onclick="openHealthSheet()" aria-label="Ver análise da saúde financeira">
+      <span class="dot"></span><span id="health-label">Aguardando dados</span><span class="chev">›</span>
+    </button>
     <div class="topbar-right">
-      <div id="streak-badge" class="streak-badge empty">
-        🔥 <span id="streak-val">0</span><span class="streak-text"> dias</span>
-      </div>
-      <div id="user-avatar" class="avatar" onclick="openProfileModal()"></div>
+      <button id="streak-badge" class="chip" onclick="openStreakSheet()">🔥 <b id="streak-val">0</b></button>
+      <button class="chip score-chip" onclick="navigateTo('score')"><b id="topbar-score-val">0</b><span>pts</span></button>
+      <button id="user-avatar" class="avatar" onclick="openProfileModal()" aria-label="Perfil">?</button>
     </div>
-  </div>
+  </header>
 
-  <!-- Content Area -->
-  <div class="content-area">
-    <!-- Sidebar (Desktop) -->
-    <nav class="sidebar">
-      <span class="sidebar-section-label">Menu</span>
-      <button class="nav-btn active" data-page="dashboard" onclick="navigateTo('dashboard')">
-        <span class="nav-icon">◈</span> Dashboard
-      </button>
-      <button class="nav-btn" data-page="monthly" onclick="navigateTo('monthly')">
-        <span class="nav-icon">◷</span> Mensal
-      </button>
-      <button class="nav-btn" data-page="extract" onclick="navigateTo('extract')">
-        <span class="nav-icon">📄</span> Extrato
-      </button>
-      <button class="nav-btn" data-page="analytics" onclick="navigateTo('analytics')">
-        <span class="nav-icon">◎</span> Análises
-      </button>
-      <button class="nav-btn" data-page="goals" onclick="navigateTo('goals')">
-        <span class="nav-icon">◉</span> Metas
-      </button>
-      <span class="sidebar-section-label">Inteligência</span>
-      <button class="nav-btn" data-page="insights" onclick="navigateTo('insights')">
-        <span class="nav-icon">✦</span> Insights
-      </button>
-      <button class="nav-btn" data-page="tasks" onclick="navigateTo('tasks')">
-        <span class="nav-icon">⬡</span> Tarefas <span id="tasks-badge" class="nav-badge hidden">0</span>
-      </button>
-      <button class="nav-btn" data-page="score" onclick="navigateTo('score')">
-        <span class="nav-icon">◆</span> Score
-      </button>
+  <div class="layout">
+    <nav class="sidebar" id="sidebar">
+      <button class="nav-btn active" data-page="dashboard" onclick="navigateTo('dashboard')"><i>◈</i><span>Início</span></button>
+      <button class="nav-btn" data-page="extract" onclick="navigateTo('extract')"><i>☰</i><span>Extrato</span></button>
+      <button class="nav-btn" data-page="analytics" onclick="navigateTo('analytics')"><i>◎</i><span>Análises</span></button>
+      <button class="nav-btn" data-page="monthly" onclick="navigateTo('monthly')"><i>◷</i><span>Mensal</span></button>
+      <button class="nav-btn" data-page="goals" onclick="navigateTo('goals')"><i>◉</i><span>Metas</span></button>
+      <div class="nav-sep"></div>
+      <button class="nav-btn" data-page="insights" onclick="navigateTo('insights')"><i>✦</i><span>Insights</span></button>
+      <button class="nav-btn" data-page="tasks" onclick="navigateTo('tasks')"><i>⬡</i><span>Tarefas</span><em id="tasks-badge" class="badge hidden">0</em></button>
+      <button class="nav-btn" data-page="score" onclick="navigateTo('score')"><i>◆</i><span>Score</span></button>
     </nav>
 
-    <!-- Main Content -->
-    <main class="main-content">
-      <!-- ──────── DASHBOARD PAGE ──────── -->
-      <div id="page-dashboard" class="page active">
-        <div class="header-row">
+    <main class="content" id="content">
+      <!-- INÍCIO -->
+      <section class="page active" id="page-dashboard">
+        <div class="page-head">
           <div>
-            <div class="page-title" id="dash-greeting"></div>
-            <div class="page-subtitle" id="dash-subtitle"></div>
+            <h1 id="dash-greeting">Olá!</h1>
+            <p id="dash-subtitle" class="muted">Resumo do mês</p>
           </div>
-          <div id="dash-health" class="health-badge neutral">● Aguardando dados</div>
         </div>
-
         <div class="month-nav">
-          <button class="month-btn" onclick="dashMonth(-1)">‹</button>
-          <div class="month-label" id="dash-month-label"></div>
-          <button class="month-btn" onclick="dashMonth(1)">›</button>
+          <button class="icon-btn" onclick="shiftMonth(-1)" aria-label="Mês anterior">‹</button>
+          <button class="month-label" onclick="shiftMonth(0)" id="dash-month-label">—</button>
+          <button class="icon-btn" onclick="shiftMonth(1)" aria-label="Próximo mês">›</button>
         </div>
 
+        <button class="hero card-click" id="dash-hero" onclick="openExtract({month:true})"></button>
+        <div class="kpi-grid" id="dash-kpis"></div>
         <div id="dash-alerts"></div>
-        <div id="dash-insight" class="insight-card">
-          <div class="insight-icon">✦</div>
-          <div>
-            <div class="insight-title" id="dash-insight-title"></div>
-            <div class="insight-text" id="dash-insight-text"></div>
-          </div>
+
+        <div class="card card-click" onclick="openCategorySheet()">
+          <div class="card-head"><h3>Para onde foi o dinheiro</h3><span class="more">ver tudo ›</span></div>
+          <div id="dash-cats"></div>
         </div>
 
-        <div class="stat-grid" id="dash-stats"></div>
-
-        <div class="card">
-          <div class="card-label">Entrada vs Saída — semanas do mês</div>
-          <div class="chart-container"><canvas id="chart-dash-weekly"></canvas></div>
+        <div class="card card-click" onclick="openWeeklySheet()">
+          <div class="card-head"><h3>Entradas × saídas por semana</h3><span class="more">detalhar ›</span></div>
+          <div class="chart-box h180"><canvas id="chart-dash-weekly"></canvas></div>
         </div>
 
         <div class="card">
-          <div class="header-row">
-            <div class="card-label" style="margin-bottom:0">Últimas transações</div>
-            <button class="link-action" onclick="navigateTo('monthly')">Ver todas →</button>
-          </div>
+          <div class="card-head"><h3>Últimos lançamentos</h3><button class="more link-btn" onclick="openExtract({})">ver extrato ›</button></div>
           <div id="dash-recent-tx"></div>
         </div>
-      </div>
+      </section>
 
-      <!-- ──────── MONTHLY PAGE ──────── -->
-      <div id="page-monthly" class="page">
-        <div class="page-title">Controle Mensal</div>
-        <div class="page-subtitle">Gerencie seus gastos mês a mês</div>
+      <!-- EXTRATO -->
+      <section class="page" id="page-extract">
+        <div class="page-head"><div><h1>Extrato</h1><p class="muted" id="extract-summary">—</p></div></div>
+        <div class="filters">
+          <input id="filter-q" class="input" type="search" placeholder="Buscar descrição…" oninput="renderExtract()" />
+          <div class="filter-row">
+            <select id="filter-type" class="input" onchange="renderExtract()">
+              <option value="all">Tudo</option><option value="income">Receitas</option><option value="expense">Despesas</option>
+            </select>
+            <select id="filter-cat" class="input" onchange="renderExtract()"></select>
+            <select id="filter-month" class="input" onchange="renderExtract()"></select>
+          </div>
+          <div id="filter-chips" class="chips"></div>
+        </div>
+        <div id="extract-list"></div>
+      </section>
 
+      <!-- ANÁLISES -->
+      <section class="page" id="page-analytics">
+        <div class="page-head"><div><h1>Análises</h1><p class="muted" id="an-sub">—</p></div></div>
         <div class="month-nav">
-          <button class="month-btn" onclick="monthlyMonth(-1)">‹</button>
-          <div class="month-label" id="monthly-month-label"></div>
-          <button class="month-btn" onclick="monthlyMonth(1)">›</button>
+          <button class="icon-btn" onclick="shiftMonth(-1)">‹</button>
+          <button class="month-label" onclick="shiftMonth(0)" id="an-month-label">—</button>
+          <button class="icon-btn" onclick="shiftMonth(1)">›</button>
         </div>
-
-        <div class="card">
-          <div class="card-label">Comparação com mês anterior</div>
-          <div id="monthly-compare"></div>
+        <div class="kpi-grid" id="an-kpis"></div>
+        <div class="card card-click" onclick="openCompareSheet()">
+          <div class="card-head"><h3>Comparação justa</h3><span class="more">como calculo ›</span></div>
+          <div id="an-compare"></div>
         </div>
-
-        <div class="card">
-          <div class="header-row">
-            <div class="card-label" style="margin-bottom:0">Gastos Fixos <span style="display:inline-block;padding:2px 10px;border-radius:20px;font-size:0.6875rem;font-weight:500;background:var(--info-dim);color:var(--info);margin-left:8px;">recorrente</span></div>
-            <div id="monthly-fixed-total" class="font-mono" style="font-size:0.875rem;color:var(--info)"></div>
-          </div>
-          <div id="monthly-fixed-list"></div>
-        </div>
-
-        <div class="card">
-          <div class="header-row">
-            <div class="card-label" style="margin-bottom:0">Gastos Variáveis <span style="display:inline-block;padding:2px 10px;border-radius:20px;font-size:0.6875rem;font-weight:500;background:var(--warning-dim);color:var(--warning);margin-left:8px;">variável</span></div>
-            <div id="monthly-var-total" class="font-mono" style="font-size:0.875rem;color:var(--warning)"></div>
-          </div>
-          <div id="monthly-var-list"></div>
-        </div>
-      </div>
-
-      <!-- ──────── EXTRACT PAGE ──────── -->
-      <div id="page-extract" class="page">
-        <div class="header-row">
-          <div>
-            <div class="page-title">Extrato Detalhado</div>
-            <div class="page-subtitle">Histórico completo de movimentações</div>
-          </div>
-          <div class="filter-group">
-             <select id="filter-type" class="form-input sm" onchange="renderExtract()">
-                <option value="all">Todas</option>
-                <option value="income">Entradas</option>
-                <option value="expense">Saídas</option>
-             </select>
-          </div>
-        </div>
-
-        <div class="card">
-          <div id="extract-list"></div>
-        </div>
-      </div>
-      <div id="page-analytics" class="page">
-        <div class="page-title">Visão Inteligente</div>
-        <div class="page-subtitle">Análises detalhadas da sua vida financeira</div>
-
         <div class="grid-2">
-          <div class="card">
-            <div class="card-label">Gastos por categoria</div>
-            <div class="chart-container" style="height:220px"><canvas id="chart-cat-doughnut"></canvas></div>
-            <div id="chart-cat-legend" class="chart-legend"></div>
+          <div class="card card-click" onclick="openCategorySheet()">
+            <div class="card-head"><h3>Gastos por categoria</h3><span class="more">›</span></div>
+            <div class="chart-box h200"><canvas id="chart-cat-doughnut"></canvas></div>
+            <div id="chart-cat-legend" class="legend"></div>
           </div>
-          <div class="card">
-            <div class="card-label">Evolução do saldo</div>
-            <div class="chart-container" style="height:220px"><canvas id="chart-balance-line"></canvas></div>
+          <div class="card card-click" onclick="openTrendSheet()">
+            <div class="card-head"><h3>Últimos 6 meses</h3><span class="more">›</span></div>
+            <div class="chart-box h200"><canvas id="chart-income-expense"></canvas></div>
           </div>
         </div>
-
+        <div class="grid-2">
+          <div class="card card-click" onclick="openFixedSheet()">
+            <div class="card-head"><h3>Fixo × variável</h3><span class="more">›</span></div>
+            <div id="an-fixed"></div>
+          </div>
+          <div class="card card-click" onclick="openWeekdaySheet()">
+            <div class="card-head"><h3>Dias em que você mais gasta</h3><span class="more">›</span></div>
+            <div class="chart-box h160"><canvas id="chart-weekday"></canvas></div>
+          </div>
+        </div>
         <div class="card">
-          <div class="card-label">Receitas vs Despesas — últimos 6 meses</div>
-          <div class="chart-container" style="height:200px"><canvas id="chart-income-expense"></canvas></div>
+          <div class="card-head"><h3>Maiores despesas do mês</h3></div>
+          <div id="an-top"></div>
         </div>
-      </div>
+        <div class="card">
+          <div class="card-head"><h3>Recomendações</h3><span class="tag">baseadas só no que foi lançado</span></div>
+          <div id="an-recs"></div>
+        </div>
+      </section>
 
-      <!-- ──────── GOALS PAGE ──────── -->
-      <div id="page-goals" class="page">
-        <div class="header-row">
-          <div>
-            <div class="page-title">Metas Financeiras</div>
-            <div class="page-subtitle">Acompanhe seus objetivos</div>
-          </div>
-          <button class="btn-action" onclick="openGoalModal()">+ Nova meta</button>
+      <!-- MENSAL -->
+      <section class="page" id="page-monthly">
+        <div class="page-head"><div><h1>Controle mensal</h1><p class="muted">Fixos e variáveis do mês</p></div></div>
+        <div class="month-nav">
+          <button class="icon-btn" onclick="shiftMonth(-1)">‹</button>
+          <button class="month-label" onclick="shiftMonth(0)" id="monthly-month-label">—</button>
+          <button class="icon-btn" onclick="shiftMonth(1)">›</button>
+        </div>
+        <div class="card"><div class="card-head"><h3>Comparação com o mês anterior</h3></div><div id="monthly-compare"></div></div>
+        <div class="card"><div class="card-head"><h3>Gastos fixos</h3><b class="mono c-blue" id="monthly-fixed-total">R$ 0,00</b></div><div id="monthly-fixed-list"></div></div>
+        <div class="card"><div class="card-head"><h3>Gastos variáveis</h3><b class="mono c-gold" id="monthly-var-total">R$ 0,00</b></div><div id="monthly-var-list"></div></div>
+      </section>
+
+      <!-- METAS -->
+      <section class="page" id="page-goals">
+        <div class="page-head">
+          <div><h1>Metas</h1><p class="muted">Toque numa meta para ver o plano</p></div>
+          <button class="btn btn-primary btn-sm" onclick="openGoalModal()">+ Nova meta</button>
         </div>
         <div id="goals-list"></div>
-      </div>
+      </section>
 
-      <!-- ──────── INSIGHTS PAGE ──────── -->
-      <div id="page-insights" class="page">
-        <div class="page-title">Insights & Alertas</div>
-        <div class="page-subtitle">Análise inteligente das suas finanças</div>
+      <!-- INSIGHTS -->
+      <section class="page" id="page-insights">
+        <div class="page-head"><div><h1>Insights</h1><p class="muted">Leitura automática do mês atual</p></div></div>
         <div id="insights-list"></div>
-      </div>
+      </section>
 
-      <!-- ──────── TASKS PAGE ──────── -->
-      <div id="page-tasks" class="page">
-        <div class="page-title">Tarefas & Conquistas</div>
-        <div class="page-subtitle">Complete tarefas para ganhar pontos e subir de nível</div>
+      <!-- TAREFAS -->
+      <section class="page" id="page-tasks">
+        <div class="page-head"><div><h1>Tarefas & conquistas</h1><p class="muted">Ganhe pontos mantendo o controle</p></div></div>
+        <div class="card"><div id="tasks-list"></div></div>
+        <div class="card"><div class="card-head"><h3>Conquistas</h3></div><div class="badge-grid" id="badges-grid"></div></div>
+      </section>
 
-        <div class="card">
-          <div class="card-label">Progresso diário</div>
-          <div id="tasks-list"></div>
+      <!-- SCORE -->
+      <section class="page" id="page-score">
+        <div class="page-head"><div><h1>Score financeiro</h1><p class="muted">Toque em cada item para entender</p></div></div>
+        <div class="card score-card">
+          <div class="score-ring"><canvas id="chart-score-ring" width="180" height="180"></canvas>
+            <div class="score-center"><b id="score-number">0</b><span>de 1000</span></div></div>
+          <div class="level"><span id="score-lv-icon">🌱</span> <b id="score-lv-name">Iniciante</b></div>
+          <div class="kpi-grid three" id="score-parts"></div>
         </div>
-
-        <div class="card">
-          <div class="card-label">Conquistas (badges)</div>
-          <div id="badges-grid" class="badge-grid"></div>
-        </div>
-      </div>
-
-      <!-- ──────── SCORE PAGE ──────── -->
-      <div id="page-score" class="page">
-        <div class="page-title">Score Financeiro</div>
-        <div class="page-subtitle">Seu desempenho financeiro em números</div>
-
-        <div class="card">
-          <div class="score-ring-container">
-            <div id="score-level-badge" class="score-level-badge">
-              <span class="score-level-icon" id="score-lv-icon">🌱</span>
-              <span class="score-level-name" id="score-lv-name">Iniciante</span>
-            </div>
-            <div class="score-ring">
-              <canvas id="chart-score-ring" width="160" height="160"></canvas>
-              <div class="score-ring-value">
-                <div class="score-number" id="score-number">0</div>
-                <div class="score-max">de 1000</div>
-              </div>
-            </div>
-            <div class="score-metrics">
-              <div class="score-metric">
-                <div class="score-metric-val" id="score-consistency">0%</div>
-                <div class="score-metric-label">Consistência</div>
-              </div>
-              <div class="score-metric">
-                <div class="score-metric-val" id="score-control">0%</div>
-                <div class="score-metric-label">Controle</div>
-              </div>
-              <div class="score-metric">
-                <div class="score-metric-val" id="score-goals">0%</div>
-                <div class="score-metric-label">Metas</div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-label">Como melhorar seu score</div>
-          <div class="score-tip"><span>○</span><span>Registre transações diariamente para aumentar a consistência</span></div>
-          <div class="score-tip"><span>○</span><span>Mantenha as despesas abaixo de 80% da renda para bom controle</span></div>
-          <div class="score-tip"><span>○</span><span>Complete tarefas diárias para ganhar pontos extras</span></div>
-        </div>
-      </div>
+      </section>
     </main>
   </div>
 
-  <!-- FAB -->
-  <button class="fab" id="fab-btn" onclick="openTxModal()">+</button>
-
-  <!-- Bottom Nav (Mobile) -->
   <nav class="bottom-nav">
-    <div class="bottom-nav-inner">
-      <button class="bottom-nav-btn active" data-page="dashboard" onclick="navigateTo('dashboard')">
-        <span class="bnav-icon">◈</span>Início
-      </button>
-      <button class="bottom-nav-btn" data-page="monthly" onclick="navigateTo('monthly')">
-        <span class="bnav-icon">◷</span>Mensal
-      </button>
-      <button class="bottom-nav-btn" data-page="extract" onclick="navigateTo('extract')">
-        <span class="bnav-icon">📄</span>Extrato
-      </button>
-      <button class="bottom-nav-btn" data-page="analytics" onclick="navigateTo('analytics')">
-        <span class="bnav-icon">◎</span>Análises
-      </button>
-      <button class="bottom-nav-btn" data-page="goals" onclick="navigateTo('goals')">
-        <span class="bnav-icon">◉</span>Metas
-      </button>
-      <button class="bottom-nav-btn" data-page="insights" onclick="navigateTo('insights')">
-        <span class="bnav-icon">✦</span>Insights
-      </button>
-      <button class="bottom-nav-btn" data-page="tasks" onclick="navigateTo('tasks')">
-        <span class="bnav-icon">⬡</span>Tarefas
-      </button>
-    </div>
+    <button class="bn-btn active" data-page="dashboard" onclick="navigateTo('dashboard')"><i>◈</i>Início</button>
+    <button class="bn-btn" data-page="extract" onclick="navigateTo('extract')"><i>☰</i>Extrato</button>
+    <button class="bn-fab" onclick="openTxModal()" aria-label="Novo lançamento">+</button>
+    <button class="bn-btn" data-page="analytics" onclick="navigateTo('analytics')"><i>◎</i>Análises</button>
+    <button class="bn-btn" data-page="more" onclick="openMoreSheet()"><i>⋯</i>Mais</button>
   </nav>
+  <button class="fab desktop-only" onclick="openTxModal()" aria-label="Novo lançamento">+</button>
 </div>
 
-<!-- ═══════════════ TRANSACTION MODAL ═══════════════ -->
-<div id="tx-modal" class="modal-overlay" onclick="closeTxModal(event)">
-  <div class="modal-content" onclick="event.stopPropagation()">
-    <button class="modal-close-btn" onclick="closeTxModal()">✕</button>
-    <div class="modal-handle"></div>
-    <div class="modal-title">Nova Transação</div>
+<!-- ═══════════════ SHEET GENÉRICO (detalhes) ═══════════════ -->
+<div id="sheet" class="sheet-overlay" onclick="if(event.target===this)closeSheet()">
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head"><h2 id="sheet-title"></h2><button class="icon-btn" onclick="closeSheet()" aria-label="Fechar">✕</button></div>
+    <div id="sheet-body" class="sheet-body"></div>
+  </div>
+</div>
 
-    <div class="type-toggle">
-      <button id="tx-type-income" class="type-btn active-income" onclick="setTxType('income')">↑ Receita</button>
-      <button id="tx-type-expense" class="type-btn" onclick="setTxType('expense')">↓ Despesa</button>
-    </div>
-
-    <div class="form-group">
-      <label class="form-label">Valor (R$)</label>
-      <input id="tx-amount" type="number" step="0.01" min="0" class="form-input value-input" placeholder="0,00" />
-    </div>
-    <div class="form-group">
-      <label class="form-label">Descrição (Opcional)</label>
-      <input id="tx-desc" type="text" class="form-input" placeholder="Ex: Aluguel, Extra..." />
-    </div>
-    <div class="form-group" id="goal-select-group">
-      <label class="form-label">Vincular à Meta (Opcional)</label>
-      <select id="tx-goal-id" class="form-input">
-        <option value="">Nenhuma meta selecionada</option>
-      </select>
-      <p style="font-size: 0.7rem; color: var(--text-dim); margin-top: 4px;">O valor será somado automaticamente ao progresso da meta.</p>
-    </div>
-    <div class="form-group">
-      <label class="form-label">Categoria</label>
-      <div id="tx-cat-grid" class="cat-grid"></div>
-    </div>
-    <div class="form-group">
-      <label class="form-label">Data</label>
-      <input id="tx-date" type="date" class="form-input" />
-    </div>
-    <div class="form-group">
-      <label class="checkbox-label">
-        <input id="tx-recurring" type="checkbox" />
-        Gasto recorrente (fixo todo mês)
-      </label>
-    </div>
-    <div style="display: flex; gap: 10px; margin-top: 20px;">
-      <button class="btn-primary" onclick="saveTx()" style="flex: 2;">Confirmar Lançamento</button>
-      <button class="btn-cancel" onclick="closeTxModal()" style="flex: 1;">Cancelar</button>
+<!-- ═══════════════ LANÇAMENTO ═══════════════ -->
+<div id="tx-modal" class="sheet-overlay" onclick="if(event.target===this)closeTxModal()">
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head"><h2 id="tx-modal-title">Novo lançamento</h2><button class="icon-btn" onclick="closeTxModal()" aria-label="Fechar">✕</button></div>
+    <div class="sheet-body">
+      <div class="seg">
+        <button id="tx-type-expense" class="seg-btn" onclick="setTxType('expense')">↓ Despesa</button>
+        <button id="tx-type-income" class="seg-btn" onclick="setTxType('income')">↑ Receita</button>
+      </div>
+      <label class="field"><span>Valor (R$)</span><input id="tx-amount" class="big-input" type="text" inputmode="decimal" placeholder="0,00" autocomplete="off" /></label>
+      <label class="field"><span>Descrição (opcional)</span><input id="tx-desc" type="text" placeholder="Ex.: Mercado, Corrida, Salário" /></label>
+      <div class="field"><span>Categoria</span><div class="cat-grid" id="tx-cat-grid"></div></div>
+      <div class="field-row">
+        <label class="field"><span>Data</span><input id="tx-date" type="date" /></label>
+        <label class="field" id="tx-goal-field"><span>Vincular a meta</span><select id="tx-goal-id"></select></label>
+      </div>
+      <label class="check"><input type="checkbox" id="tx-recurring" /> <span>Gasto fixo (todo mês)</span></label>
+      <button class="btn btn-primary btn-block" onclick="saveTx()" id="tx-save-btn">Confirmar lançamento</button>
     </div>
   </div>
 </div>
 
-<!-- ═══════════════ GOAL MODAL ═══════════════ -->
-<div id="goal-modal" class="modal-overlay" onclick="closeGoalModal(event)">
-  <div class="modal-content" onclick="event.stopPropagation()">
-    <button class="modal-close-btn" onclick="closeGoalModal()">✕</button>
-    <div class="modal-handle"></div>
-    <div class="modal-title">Nova Meta Financeira</div>
-
-    <div class="form-group">
-      <label class="form-label">Nome da meta</label>
-      <input id="goal-name" type="text" class="form-input" placeholder="Ex: Reserva de emergência, Viagem..." />
-    </div>
-    <div class="form-group">
-      <label class="form-label">Valor alvo (R$)</label>
-      <input id="goal-target" type="number" step="0.01" min="0" class="form-input value-input" placeholder="0,00" />
-    </div>
-    <div class="form-group">
-      <label class="form-label">Valor já guardado (R$)</label>
-      <input id="goal-current" type="number" step="0.01" min="0" class="form-input" placeholder="0,00" />
-    </div>
-    <div class="form-group">
-      <label class="form-label">Prazo</label>
-      <input id="goal-deadline" type="date" class="form-input" />
-    </div>
-    <div style="display: flex; gap: 10px; margin-top: 20px;">
-        <button class="btn-primary" onclick="saveGoal()" style="flex: 2;">Criar Meta</button>
-        <button class="btn-cancel" onclick="closeGoalModal()" style="flex: 1;">Cancelar</button>
+<!-- ═══════════════ META ═══════════════ -->
+<div id="goal-modal" class="sheet-overlay" onclick="if(event.target===this)closeGoalModal()">
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head"><h2>Nova meta</h2><button class="icon-btn" onclick="closeGoalModal()" aria-label="Fechar">✕</button></div>
+    <div class="sheet-body">
+      <label class="field"><span>Nome</span><input id="goal-name" type="text" placeholder="Ex.: Reserva de emergência" /></label>
+      <label class="field"><span>Valor alvo (R$)</span><input id="goal-target" type="text" inputmode="decimal" placeholder="0,00" /></label>
+      <label class="field"><span>Já guardado (R$)</span><input id="goal-current" type="text" inputmode="decimal" placeholder="0,00" /></label>
+      <label class="field"><span>Prazo</span><input id="goal-deadline" type="date" /></label>
+      <button class="btn btn-primary btn-block" onclick="saveGoal()">Criar meta</button>
     </div>
   </div>
 </div>
 
-<!-- ═══════════════ PROFILE / SETTINGS MODAL ═══════════════ -->
-<div id="profile-modal" class="modal-overlay" onclick="closeProfileModal(event)">
-  <div class="modal-content" onclick="event.stopPropagation()">
-    <button class="modal-close-btn" onclick="closeProfileModal()">✕</button>
-    <div class="modal-handle"></div>
-    <div class="modal-title">Meu Cofre — Inteligência & Perfil</div>
+<!-- ═══════════════ PERFIL ═══════════════ -->
+<div id="profile-modal" class="sheet-overlay" onclick="if(event.target===this)closeProfileModal()">
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head"><h2>Meu cofre</h2><button class="icon-btn" onclick="closeProfileModal()" aria-label="Fechar">✕</button></div>
+    <div class="sheet-body">
+      <div class="profile-id"><div class="avatar lg" id="profile-avatar">?</div><div><b id="profile-name">—</b><div class="muted" id="profile-email">—</div></div></div>
+      <div class="section-label">Contexto para os insights</div>
+      <label class="field"><span>Sonhos e planos</span><textarea id="prof-dreams" rows="2" placeholder="Ex.: Casa própria, viagem"></textarea></label>
+      <label class="field"><span>Dívidas antigas</span><textarea id="prof-debt-old" rows="2" placeholder="Ex.: Cartão Y (R$ 2.000)"></textarea></label>
+      <label class="field"><span>Compromissos futuros</span><textarea id="prof-debt-next" rows="2" placeholder="Ex.: Parcela do carro"></textarea></label>
+      <label class="field"><span>Objetivos atuais</span><input id="prof-objectives" type="text" placeholder="Ex.: Reserva de R$ 50 mil" /></label>
+      <button class="btn btn-primary btn-block" onclick="saveProfile()">Salvar perfil</button>
 
-    <div style="max-height: 60vh; overflow-y: auto; padding-right: 8px;">
       <div class="section-label">Aparência</div>
-      <div class="form-group">
-        <div class="theme-toggle-btn" onclick="toggleTheme()">
-          <span id="theme-label">Alterar para Modo Claro</span>
-          <span id="theme-icon">☀️</span>
-        </div>
-      </div>
+      <button class="row-btn" onclick="toggleTheme()"><span id="theme-icon">☀️</span><span id="theme-label">Modo claro</span><span class="chev">›</span></button>
 
-      <div class="section-label" style="margin-top: 20px; font-size: 0.7rem; text-transform: uppercase; color: var(--text-dim); border-bottom: 1px solid var(--glass-border); padding-bottom: 4px; margin-bottom: 12px;">Inteligência Financeira (Para a IA)</div>
-      <div class="form-group">
-        <label class="form-label">Meus Sonhos e Planos</label>
-        <textarea id="prof-dreams" class="form-control-lux" rows="3" placeholder="Ex: Viajar para Europa, Comprar casa própria..."></textarea>
-      </div>
-      <div class="form-group">
-        <label class="form-label">Dívidas Antigas (Que você quer quitar)</label>
-        <textarea id="prof-debt-old" class="form-control-lux" rows="2" placeholder="Ex: Banco X (R$ 5.000), Cartão Y..."></textarea>
-      </div>
-      <div class="form-group">
-        <label class="form-label">Dívidas Futuras / Compromissos</label>
-        <textarea id="prof-debt-next" class="form-control-lux" rows="2" placeholder="Ex: Parcela do carro, Escola dos filhos..."></textarea>
-      </div>
-      <div class="form-group">
-        <label class="form-label">Maiores Objetivos Atuais</label>
-        <input id="prof-objectives" type="text" class="form-control-lux" placeholder="Ex: Sair do aluguel em 2 anos" />
-      </div>
+      <div class="section-label">Meus dados</div>
+      <button class="row-btn" onclick="exportCSV()"><span>📊</span><span>Exportar extrato (Excel)</span><span class="chev">›</span></button>
+      <button class="row-btn" onclick="exportJSON()"><span>⬇️</span><span>Backup completo (.json)</span><span class="chev">›</span></button>
 
-      <div class="section-label" style="margin-top: 20px; font-size: 0.7rem; text-transform: uppercase; color: var(--text-dim); border-bottom: 1px solid var(--glass-border); padding-bottom: 4px; margin-bottom: 12px;">Minha Conta</div>
-      <div class="form-group">
-        <button class="btn-google" onclick="handleChangePassword()">Resetar Senha via Email</button>
-      </div>
-      <div class="section-label" style="margin-top: 20px; font-size: 0.7rem; text-transform: uppercase; color: var(--text-dim); border-bottom: 1px solid var(--glass-border); padding-bottom: 4px; margin-bottom: 12px;">Meus Dados</div>
-      <div class="form-group" style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn-google" style="flex:1" onclick="exportCSV()">📊 Exportar extrato (Excel)</button>
-        <button class="btn-google" style="flex:1" onclick="exportJSON()">⬇️ Backup completo (.json)</button>
-      </div>
+      <div class="section-label">Conta</div>
+      <button class="row-btn" onclick="openInstallSheet()"><span>📲</span><span>Instalar na tela inicial</span><span class="chev">›</span></button>
+      <button class="row-btn" onclick="handleChangePassword()"><span>🔑</span><span>Redefinir senha por e-mail</span><span class="chev">›</span></button>
+      <button class="row-btn danger" onclick="handleLogout()"><span>⎋</span><span>Sair da conta</span><span class="chev">›</span></button>
     </div>
-
-    <div style="display: flex; gap: 10px; margin-top: 20px;">
-      <button class="btn-primary" onclick="saveProfile()" style="flex: 2;">Salvar Alterações</button>
-      <button class="btn-cancel" onclick="closeProfileModal()" style="flex: 1;">Cancelar</button>
-    </div>
-    <button class="btn-logout-full" onclick="handleLogout()" style="margin-top: 10px; width: 100%; border: 1px solid var(--destructive); color: var(--destructive); padding: 12px; border-radius: var(--radius-sm); background: transparent;">Sair da Conta</button>
   </div>
 </div>
 
-<script src="app.js"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

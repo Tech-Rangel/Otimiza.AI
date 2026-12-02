@@ -22,3 +22,12 @@ Só a pasta `public/` é publicada. O deploy de hosting só troca os arquivos do
 - Insights adicionado ao menu do celular (antes só dava para abrir no computador).
 - Exportação: extrato em CSV (abre no Excel) e backup completo em JSON, em Perfil → Meus Dados.
 - Escape de HTML em descrições, metas e perfil; proteção contra divisão por zero nas metas; score com a mesma regra na tela e no cálculo.
+
+## v2 — dez/2026 (branch feat/v2-mobile)
+- Interface nova, pensada primeiro para o celular: menu inferior (Início, Extrato, +, Análises, Mais) e menu lateral recolhível no desktop.
+- Tudo é clicável: cards, categorias, lançamentos, metas, tarefas, conquistas e score abrem detalhes.
+- Barra de saúde clicável: análise com Fato / Cálculo / Leitura / Recomendação.
+- Análises: comparação com o mesmo período do mês anterior, projeção do mês (inclui fixos ainda não lançados), fixo × variável, dias da semana, maiores despesas, recomendações.
+- Editar e duplicar lançamentos; ajuste e plano mensal das metas.
+- Login: "Manter conectado", e-mail lembrado, "Esqueci a senha", tela de carregamento (sem piscar o login), instalável na tela inicial (PWA).
+- Formato dos dados no Firestore inalterado.
