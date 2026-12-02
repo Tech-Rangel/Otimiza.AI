@@ -2,7 +2,7 @@
 
 App de controle financeiro pessoal. Produção: https://otimizaai-b0ed2.web.app/
 
-- `index.html`, `app.js`, `style.css`: app em produção (Firebase Auth + Firestore, documento `userData/{uid}`).
+- `public/`: app em produção (`index.html`, `app.js`, `style.css`) (Firebase Auth + Firestore, documento `userData/{uid}`).
 - `legacy/finn-v1.html`: versão antiga de arquivo único (localStorage), mantida só como histórico.
 
 ## Publicar
@@ -11,7 +11,7 @@ npm i -g firebase-tools   # uma vez
 firebase login            # uma vez
 firebase deploy --only hosting
 ```
-O deploy de hosting só troca os arquivos do site. Não mexe no Firestore (seus dados).
+Só a pasta `public/` é publicada. O deploy de hosting só troca os arquivos do site. Não mexe no Firestore (seus dados).
 
 ## Changelog — dez/2026
 - **Proteção contra perda de dados:** se a leitura da nuvem falhasse (rede instável), o app ficava vazio e o próximo lançamento apagava o histórico inteiro. Agora as gravações ficam bloqueadas até os dados carregarem, e aparece um aviso.
