@@ -6,47 +6,12 @@
 <title>Finn — Controle Financeiro</title>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
-<!-- Firebase SDK -->
-<script type="module">
-// Import the functions you need from the SDKs you need
-import { initializeApp } from "firebase/app";
-import { getAnalytics } from "firebase/analytics";
-// TODO: Add SDKs for Firebase products that you want to use
-// https://firebase.google.com/docs/web/setup#available-libraries
-
-// Your web app's Firebase configuration
-// For Firebase JS SDK v7.20.0 and later, measurementId is optional
-const firebaseConfig = {
-  apiKey: "AIzaSyB2X-I4kHw__UQOl-LOAXpzw23atbNgb-Y",
-  authDomain: "otimizaai-b0ed2.firebaseapp.com",
-  projectId: "otimizaai-b0ed2",
-  storageBucket: "otimizaai-b0ed2.firebasestorage.app",
-  messagingSenderId: "246317740572",
-  appId: "1:246317740572:web:22e28daebbf8df0309a5d9",
-  measurementId: "G-E8S6QM30VP"
-};
-
-// Initialize Firebase
-const app = initializeApp(firebaseConfig);
-const analytics = getAnalytics(app);
-  // ──────────────────────────────────────────────────────────────────────────
-
-  let db = null;
-  try {
-    const app = initializeApp(firebaseConfig);
-    db = getFirestore(app);
-  } catch(e) {
-    console.warn('Firebase não configurado — usando localStorage como fallback.', e.message);
-  }
-
-  // Expose to global scope so non-module code can use it
-  window._fbdb = db;
-  window._fbDoc  = doc;
-  window._fbGet  = getDoc;
-  window._fbSet  = setDoc;
-  window._fbReady = true;
-  document.dispatchEvent(new Event('fbReady'));
-</script>
+<!--
+  Firebase desativado (v1.1): o módulo anterior nunca executava (imports "firebase/app"
+  sem import map, getFirestore/doc/getDoc/setDoc não importados e initializeApp duplicado).
+  Por isso TODOS os dados sempre foram gravados no localStorage — que continua sendo a fonte única.
+  Reativar a nuvem exige Firebase Auth + regras do Firestore por usuário (ver README).
+-->
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 :root {
@@ -293,8 +258,19 @@ body{display:flex;flex-direction:column;overflow:hidden;}
 ::-webkit-scrollbar{width:5px;}
 ::-webkit-scrollbar-track{background:transparent;}
 ::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:3px;}
+.bottom-nav{display:none;}
+.goal-btn{background:var(--bg3);border:1px solid var(--border2);color:var(--text);cursor:pointer;font-size:12px;padding:5px 10px;border-radius:6px;font-family:var(--font);}
+.goal-btn:hover{background:var(--bg4);}
+.backup-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;}
+.backup-actions .btn-primary,.backup-actions .btn-secondary{width:auto;padding:10px 18px;}
 @media(max-width:768px){
   .sidebar{display:none;}
+  .bottom-nav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:90;background:var(--bg2);border-top:1px solid var(--border2);overflow-x:auto;padding:6px 4px calc(6px + env(safe-area-inset-bottom));gap:2px;}
+  .bottom-nav .nav-item{flex:1 0 auto;flex-direction:column;gap:2px;margin:0;padding:6px 10px;font-size:11px;min-width:64px;position:relative;}
+  .bottom-nav .nav-item .nav-icon{font-size:18px;}
+  .bottom-nav .nav-badge{position:absolute;top:2px;right:8px;}
+  .main{padding-bottom:110px !important;}
+  .fab{bottom:86px;right:18px;}
   .grid3{grid-template-columns:1fr 1fr;}
   .grid2{grid-template-columns:1fr;}
   .streak-badge span.sl{display:none;}
@@ -366,6 +342,8 @@ body{display:flex;flex-direction:column;overflow:hidden;}
       <div class="nav-item" data-page="insights" onclick="navigate('insights')"><span class="nav-icon">✦</span> Insights</div>
       <div class="nav-item" data-page="tasks" onclick="navigate('tasks')"><span class="nav-icon">⬡</span> Tarefas <span class="nav-badge" id="tasksBadge" style="display:none">0</span></div>
       <div class="nav-item" data-page="score" onclick="navigate('score')"><span class="nav-icon">◆</span> Score</div>
+      <span class="nav-section-label" style="margin-top:8px;">Dados</span>
+      <div class="nav-item" data-page="backup" onclick="navigate('backup')"><span class="nav-icon">⇅</span> Backup</div>
     </div>
 
     <!-- MAIN CONTENT -->
@@ -531,9 +509,35 @@ body{display:flex;flex-direction:column;overflow:hidden;}
         </div>
       </div>
 
+      <!-- ── BACKUP ── -->
+      <div class="page" id="page-backup">
+        <div class="page-title">Backup dos dados</div>
+        <div class="page-sub">Seus dados ficam apenas neste navegador. Exporte com frequência.</div>
+        <div class="card mb16">
+          <div class="card-title">Situação atual</div>
+          <div id="backupInfo" style="font-size:14px;color:var(--muted);margin-top:6px;"></div>
+          <div class="backup-actions">
+            <button class="btn-primary" onclick="exportBackup()">⇩ Exportar backup (.json)</button>
+            <button class="btn-secondary" onclick="document.getElementById('importFile').click()">⇧ Importar backup</button>
+            <input type="file" id="importFile" accept="application/json,.json" style="display:none" onchange="importBackup(event)"/>
+          </div>
+        </div>
+        <div class="alert-card warning"><div class="alert-icon">△</div><div class="alert-text">Limpar dados do navegador, usar aba anônima ou trocar de aparelho apaga/oculta seus lançamentos. O arquivo exportado é a sua garantia. Ao importar, um backup do estado atual é baixado antes, automaticamente.</div></div>
+      </div>
     </div><!-- /main -->
   </div><!-- /app -->
   <button class="fab" onclick="openTxModal()">+</button>
+  <!-- NAV INFERIOR (mobile) -->
+  <nav class="bottom-nav">
+    <div class="nav-item" data-page="dashboard" onclick="navigate('dashboard')"><span class="nav-icon">◈</span>Início</div>
+    <div class="nav-item" data-page="monthly" onclick="navigate('monthly')"><span class="nav-icon">◷</span>Mensal</div>
+    <div class="nav-item" data-page="analytics" onclick="navigate('analytics')"><span class="nav-icon">◎</span>Análises</div>
+    <div class="nav-item" data-page="goals" onclick="navigate('goals')"><span class="nav-icon">◉</span>Metas</div>
+    <div class="nav-item" data-page="insights" onclick="navigate('insights')"><span class="nav-icon">✦</span>Insights</div>
+    <div class="nav-item" data-page="tasks" onclick="navigate('tasks')"><span class="nav-icon">⬡</span>Tarefas</div>
+    <div class="nav-item" data-page="score" onclick="navigate('score')"><span class="nav-icon">◆</span>Score</div>
+    <div class="nav-item" data-page="backup" onclick="navigate('backup')"><span class="nav-icon">⇅</span>Backup</div>
+  </nav>
 </div><!-- /appScreen -->
 
 <!-- TOAST -->
@@ -576,8 +580,11 @@ body{display:flex;flex-direction:column;overflow:hidden;}
 
 // ─── CONSTANTS ───────────────────────────────────────────────────────────────
 const fmt    = v => 'R$ ' + parseFloat(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
-const todayStr = () => new Date().toISOString().split('T')[0];
-const NOW    = new Date();
+// Data LOCAL (toISOString usa UTC: em Noronha, após 22h, "hoje" virava amanhã)
+const localDateStr = (d=new Date()) => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const todayStr = () => localDateStr();
+let NOW      = new Date();   // atualizado a cada navegação (app aberto após meia-noite)
+const esc    = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MNAMES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 const MSHORT = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
 
@@ -648,53 +655,41 @@ function buildBadges() {
   ];
 }
 
-// ─── STORAGE (Firebase + localStorage fallback) ──────────────────────────────
+// ─── STORAGE (localStorage — mesmas chaves e formato da versão anterior) ─────
 function userKey(k) { return 'finn_' + (user?.email||'x') + '_' + k; }
+let dataLocked = false;  // true se os dados salvos não puderam ser lidos: bloqueia gravação
 
 async function saveData() {
+  if (!user) return;
+  if (dataLocked) { showToast('Gravação bloqueada: dados salvos ilegíveis. Exporte/recupere antes.', '⚠'); return; }
   const payload = { txs, goals, tasks, badges, taskPoints };
-
-  // Try Firebase first
-  if (window._fbReady && window._fbdb && user) {
-    try {
-      const emailId = user.email.replace(/[.@]/g,'_');
-      await window._fbSet(
-        window._fbDoc(window._fbdb, 'users', emailId),
-        payload
-      );
-      return;
-    } catch(e) { console.warn('Firebase save failed, using localStorage:', e.message); }
+  try {
+    localStorage.setItem(userKey('data'), JSON.stringify(payload));
+  } catch(e) {
+    console.error('Falha ao salvar:', e);
+    showToast('Não foi possível salvar (armazenamento cheio?). Exporte um backup.', '⚠');
   }
-  // Fallback
-  localStorage.setItem(userKey('data'), JSON.stringify(payload));
+}
+
+function applyData(d){
+  txs        = Array.isArray(d.txs)   ? d.txs   : [];
+  goals      = Array.isArray(d.goals) ? d.goals : [];
+  taskPoints = Number(d.taskPoints) || 0;
+  tasks      = (d.tasks && d.tasks.length)  ? d.tasks  : buildTasks();
+  badges     = (d.badges && d.badges.length)? d.badges : buildBadges();
 }
 
 async function loadData() {
-  // Try Firebase first
-  if (window._fbReady && window._fbdb && user) {
-    try {
-      const emailId = user.email.replace(/[.@]/g,'_');
-      const snap = await window._fbGet(window._fbDoc(window._fbdb, 'users', emailId));
-      if (snap.exists()) {
-        const d = snap.data();
-        txs        = d.txs        || [];
-        goals      = d.goals      || [];
-        taskPoints = d.taskPoints || 0;
-        tasks      = (d.tasks && d.tasks.length) ? d.tasks : buildTasks();
-        badges     = (d.badges && d.badges.length) ? d.badges : buildBadges();
-        return;
-      }
-    } catch(e) { console.warn('Firebase load failed, using localStorage:', e.message); }
-  }
-  // Fallback
+  dataLocked = false;
   const raw = localStorage.getItem(userKey('data'));
   if (raw) {
-    const d = JSON.parse(raw);
-    txs        = d.txs        || [];
-    goals      = d.goals      || [];
-    taskPoints = d.taskPoints || 0;
-    tasks      = (d.tasks && d.tasks.length)  ? d.tasks  : buildTasks();
-    badges     = (d.badges && d.badges.length)? d.badges : buildBadges();
+    try { applyData(JSON.parse(raw)); }
+    catch(e) {
+      console.error('Dados ilegíveis — nada será sobrescrito.', e);
+      dataLocked = true;
+      txs=[]; goals=[]; taskPoints=0; tasks=buildTasks(); badges=buildBadges();
+      setTimeout(()=>alert('Seus dados salvos não puderam ser lidos. Para protegê-los, o app não vai gravar nada até você restaurar um backup.'),300);
+    }
   } else {
     txs=[]; goals=[]; taskPoints=0; tasks=buildTasks(); badges=buildBadges();
   }
@@ -722,7 +717,7 @@ function getStreak(){
   const days = new Set(txs.map(t=>t.date));
   let streak=0, d=new Date();
   while(true){
-    const s = d.toISOString().split('T')[0];
+    const s = localDateStr(d);
     if(days.has(s)) { streak++; d.setDate(d.getDate()-1); }
     else break;
   }
@@ -734,13 +729,17 @@ function getLevel(score){
 }
 
 // ─── SCORE CALCULATION ────────────────────────────────────────────────────────
-function calcScore(){
-  if(!txs.length) return 0;
+function scoreParts(){
   const tot  = totals(getMonthTx(0));
   const pct  = tot.income>0 ? tot.expense/tot.income : 1;
   const ctrl = Math.round(Math.max(0, Math.min(100, (1-pct)*150)));
   const cons = Math.min(100, txs.length*4);
-  const gp   = goals.length>0 ? Math.round(goals.reduce((a,g)=>a+Math.min(1,g.current/g.target),0)/goals.length*100) : 50;
+  const gp   = goals.length>0 ? Math.round(goals.reduce((a,g)=>a+(g.target>0?Math.min(1,g.current/g.target):0),0)/goals.length*100) : 50;
+  return {ctrl, cons, gp};
+}
+function calcScore(){
+  if(!txs.length) return 0;
+  const {ctrl,cons,gp} = scoreParts();
   const base = Math.round((ctrl*0.4 + cons*0.35 + gp*0.25) * 10);
   return Math.min(1000, base + taskPoints);
 }
@@ -764,7 +763,7 @@ function checkTasks(){
 
   // Yesterday expenses
   const yd = new Date(); yd.setDate(yd.getDate()-1);
-  const ydStr = yd.toISOString().split('T')[0];
+  const ydStr = localDateStr(yd);
   const ydExp = txs.filter(t=>t.date===ydStr&&t.type==='expense').reduce((a,b)=>a+b.amount,0);
   const tdExp = todayTxs.filter(t=>t.type==='expense').reduce((a,b)=>a+b.amount,0);
 
@@ -777,7 +776,7 @@ function checkTasks(){
     ctrl80:   tot.income>0 && (tot.expense/tot.income)<0.8,
     posMth:   tot.balance>0,
     hasGoal:  goals.length>0,
-    goal50:   goals.some(g=>g.current/g.target>=0.5),
+    goal50:   goals.some(g=>g.target>0 && g.current/g.target>=0.5),
   };
 
   tasks.forEach(t=>{
@@ -842,7 +841,7 @@ function renderAlertBanner(){
 
   // 2. Spending more than yesterday
   const yd=new Date(); yd.setDate(yd.getDate()-1);
-  const ydStr=yd.toISOString().split('T')[0];
+  const ydStr=localDateStr(yd);
   const ydExp=txs.filter(t=>t.date===ydStr&&t.type==='expense').reduce((a,b)=>a+b.amount,0);
   const tdExp=todayTxs.filter(t=>t.type==='expense').reduce((a,b)=>a+b.amount,0);
   if(ydExp>0 && tdExp>ydExp){
@@ -857,6 +856,8 @@ function renderAlertBanner(){
       <div class="alert-text">${a.text}</div>
     </div>`).join('');
 }
+
+function encPass(p){ try { return btoa(p); } catch(e){ return btoa(unescape(encodeURIComponent(p))); } }
 
 // ─── AUTH ─────────────────────────────────────────────────────────────────────
 function showError(msg){ const el=document.getElementById('loginError'); el.textContent=msg; el.style.display='block'; }
@@ -877,7 +878,7 @@ function doLogin(){
   if(!email||!senha){ showError('Preencha e-mail e senha.'); return; }
   const users=JSON.parse(localStorage.getItem('finn_users')||'{}');
   if(!users[email]){ showError('Conta não encontrada. Crie uma conta.'); return; }
-  if(users[email].senha!==btoa(senha)){ showError('Senha incorreta.'); return; }
+  if(users[email].senha!==encPass(senha)){ showError('Senha incorreta.'); return; }
   startSession({email, name:users[email].name});
 }
 
@@ -904,7 +905,7 @@ function doRegister(){
   if(!/\S+@\S+\.\S+/.test(email)){ showError('E-mail inválido.'); return; }
   const users=JSON.parse(localStorage.getItem('finn_users')||'{}');
   if(users[email]){ showError('Este e-mail já está cadastrado.'); return; }
-  users[email]={name:nome,senha:btoa(senha)};
+  users[email]={name:nome,senha:encPass(senha)};
   localStorage.setItem('finn_users',JSON.stringify(users));
   startSession({email,name:nome});
 }
@@ -945,16 +946,17 @@ function updateStreak(){
   const sess=localStorage.getItem('finn_session');
   if(sess){
     try{ await startSession(JSON.parse(sess)); }
-    catch(e){ localStorage.removeItem('finn_session'); }
+    catch(e){ console.error('Falha no auto-login:', e); localStorage.removeItem('finn_session'); }
   }
 })();
 
 // ─── NAVIGATION ──────────────────────────────────────────────────────────────
 function navigate(p){
+  NOW = new Date();
   document.querySelectorAll('.page').forEach(el=>el.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(el=>el.classList.remove('active'));
   document.getElementById('page-'+p).classList.add('active');
-  document.querySelector('[data-page="'+p+'"]')?.classList.add('active');
+  document.querySelectorAll('[data-page="'+p+'"]').forEach(el=>el.classList.add('active'));
   if(p==='dashboard') renderDash();
   if(p==='monthly')   renderMonthly();
   if(p==='analytics') renderAnalytics();
@@ -962,6 +964,8 @@ function navigate(p){
   if(p==='insights')  renderInsights();
   if(p==='tasks')     renderTasks();
   if(p==='score')     renderScore();
+  if(p==='backup')    renderBackup();
+  document.querySelector('.main')?.scrollTo?.(0,0);
 }
 
 // ─── TX ITEM HTML ─────────────────────────────────────────────────────────────
@@ -972,7 +976,7 @@ function txHTML(tx){
   const d=new Date(tx.date+'T00:00:00').toLocaleDateString('pt-BR',{day:'2-digit',month:'short'});
   return `<div class="tx-item">
     <div class="tx-icon-wrap ${info.cls}">${info.em}</div>
-    <div class="tx-info"><div class="tx-name">${tx.desc}</div><div class="tx-cat">${info.label}${tx.recurring?' · Fixo':''}</div></div>
+    <div class="tx-info"><div class="tx-name">${esc(tx.desc)}</div><div class="tx-cat">${info.label}${tx.recurring?' · Fixo':''}</div></div>
     <div class="tx-date">${d}</div>
     <div class="tx-amount ${cls}">${s} ${fmt(tx.amount)}</div>
     <button class="tx-del" onclick="delTx(${tx.id})">✕</button>
@@ -1138,14 +1142,24 @@ function renderAnalytics(){
 function renderGoals(){
   if(!goals.length){document.getElementById('goalsSection').innerHTML='<div class="empty-state"><div class="ei">🎯</div><p>Nenhuma meta criada.<br>Clique em "+ Nova meta" para começar.</p></div>';return;}
   document.getElementById('goalsSection').innerHTML=goals.map(g=>{
-    const pct=Math.min(100,Math.round(g.current/g.target*100));
-    const rem=g.target-g.current;
+    const pct=g.target>0?Math.min(100,Math.round(g.current/g.target*100)):0;
+    const rem=Math.max(0,g.target-g.current);
     const fc=pct>=80?'':pct>=50?'yellow':'red';
     const dl=new Date(g.deadline+'T00:00:00').toLocaleDateString('pt-BR',{day:'2-digit',month:'short',year:'numeric'});
-    const days=Math.max(0,Math.round((new Date(g.deadline)-new Date())/86400000));
+    const days=Math.max(0,Math.ceil((new Date(g.deadline+'T00:00:00')-new Date(todayStr()+'T00:00:00'))/86400000));
     const warn=days<30&&pct<80?`<div class="alert-card warning" style="margin-top:10px;padding:10px 14px;"><div class="alert-icon" style="font-size:14px;">⚠</div><div class="alert-text" style="font-size:12px;">${days} dias restantes! Faltam ${fmt(rem)} para atingir a meta.</div></div>`:'';
-    return `<div class="goal-card"><div class="goal-header"><div><div class="goal-name">${g.name}</div><div class="goal-amount">${fmt(g.current)} de ${fmt(g.target)}</div></div><div style="display:flex;align-items:center;gap:10px;"><div style="font-size:12px;color:var(--muted);">prazo: ${dl}</div><button onclick="delGoal(${g.id})" style="background:none;border:none;color:var(--muted2);cursor:pointer;font-size:15px;padding:2px 6px;border-radius:6px;">✕</button></div></div><div class="progress-bar"><div class="progress-fill ${fc}" style="width:${pct}%"></div></div><div class="goal-footer"><div class="goal-pct">${pct}% concluído</div><div class="goal-rem">Faltam ${fmt(rem)}</div></div>${warn}</div>`;
+    return `<div class="goal-card"><div class="goal-header"><div><div class="goal-name">${esc(g.name)}</div><div class="goal-amount">${fmt(g.current)} de ${fmt(g.target)}</div></div><div style="display:flex;align-items:center;gap:10px;"><div style="font-size:12px;color:var(--muted);">prazo: ${dl}</div><button class="goal-btn" onclick="addToGoal(${g.id})">+ Aporte</button><button onclick="delGoal(${g.id})" style="background:none;border:none;color:var(--muted2);cursor:pointer;font-size:15px;padding:2px 6px;border-radius:6px;">✕</button></div></div><div class="progress-bar"><div class="progress-fill ${fc}" style="width:${pct}%"></div></div><div class="goal-footer"><div class="goal-pct">${pct}% concluído</div><div class="goal-rem">Faltam ${fmt(rem)}</div></div>${warn}</div>`;
   }).join('');
+}
+function addToGoal(id){
+  const g=goals.find(x=>x.id===id); if(!g) return;
+  const v=prompt(`Aporte na meta "${g.name}" (R$). Use valor negativo para retirar:`);
+  if(v===null) return;
+  const t=String(v).trim(); const n=parseFloat(t.includes(',')?t.replace(/\./g,'').replace(',','.'):t);
+  if(!isFinite(n)||n===0){ alert('Valor inválido.'); return; }
+  g.current=Math.max(0,Math.round((g.current+n)*100)/100);
+  saveData(); checkTasks(); checkBadges(); renderGoals();
+  showToast(`Meta "${g.name}": ${fmt(g.current)} de ${fmt(g.target)}`,'🎯');
 }
 function delGoal(id){ if(!confirm('Excluir esta meta?'))return; goals=goals.filter(g=>g.id!==id); saveData(); checkTasks(); renderGoals(); }
 
@@ -1184,9 +1198,9 @@ function renderTasks(){
     html+=`<div class="task-section-title">${g}</div>`;
     list.forEach(t=>{
       html+=`<div class="task-item">
-        <div class="task-check ${t.done?'done'}">${t.done?'✓':''}</div>
+        <div class="task-check ${t.done?'done':''}">${t.done?'✓':''}</div>
         <div class="task-info">
-          <div class="task-title ${t.done?'done'}">${t.title}</div>
+          <div class="task-title ${t.done?'done':''}">${t.title}</div>
           <div class="task-type">${t.done?'Concluída ✓':'Pendente'}</div>
         </div>
         <div class="task-reward">+${t.reward} pts</div>
@@ -1212,11 +1226,7 @@ function renderTasks(){
 // ─── SCORE PAGE ──────────────────────────────────────────────────────────────
 function renderScore(){
   const score=calcScore();
-  const tot=totals(getMonthTx(0));
-  const pct=tot.income>0?tot.expense/tot.income:1;
-  const ctrl=Math.round(Math.max(0,Math.min(100,(1-pct)*150)));
-  const cons=Math.min(100,txs.length*4);
-  const gp=goals.length>0?Math.round(goals.reduce((a,g)=>a+Math.min(1,g.current/g.target),0)/goals.length*100):0;
+  const {ctrl,cons,gp}=scoreParts();
 
   document.getElementById('scoreBig').textContent=score;
   document.getElementById('topScore').textContent=score;
@@ -1262,7 +1272,7 @@ function addTx(){
   if(!desc){ alert('Adicione uma descrição.'); return; }
   if(!selCat){ alert('Selecione uma categoria.'); return; }
   if(!date){ alert('Selecione uma data.'); return; }
-  txs.unshift({id:Date.now(),type:curType,amount:amt,desc,cat:selCat,date,recurring:rec});
+  txs.unshift({id:Date.now(),type:curType,amount:Math.round(amt*100)/100,desc,cat:selCat,date,recurring:rec});
   saveData();
   document.getElementById('txModal').classList.remove('open');
   checkTasks();
@@ -1270,6 +1280,46 @@ function addTx(){
   updateStreak();
   showToast(curType==='income'?`Receita de ${fmt(amt)} registrada!`:`Despesa de ${fmt(amt)} registrada!`, curType==='income'?'💚':'📋');
   navigate('dashboard');
+}
+
+// ─── BACKUP ──────────────────────────────────────────────────────────────────
+function renderBackup(){
+  const dates=txs.map(t=>t.date).sort();
+  document.getElementById('backupInfo').innerHTML=
+    `<strong style="color:var(--text)">${txs.length}</strong> transações · <strong style="color:var(--text)">${goals.length}</strong> metas · ${taskPoints} pts de tarefas`+
+    (dates.length?`<br>Período: ${new Date(dates[0]+'T00:00:00').toLocaleDateString('pt-BR')} a ${new Date(dates[dates.length-1]+'T00:00:00').toLocaleDateString('pt-BR')}`:'')+
+    (dataLocked?'<br><span style="color:var(--red)">⚠ Dados salvos ilegíveis — gravação bloqueada. Importe um backup.</span>':'');
+}
+function downloadJSON(obj, name){
+  const blob=new Blob([JSON.stringify(obj,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+function backupPayload(){
+  return {app:'Otimiza.AI', version:1, exportedAt:new Date().toISOString(), user:{email:user.email,name:user.name},
+          data:{txs,goals,tasks,badges,taskPoints}};
+}
+function exportBackup(){
+  if(!user) return;
+  const raw=dataLocked?localStorage.getItem(userKey('data')):null;
+  downloadJSON(raw?{app:'Otimiza.AI',corruptRaw:raw}:backupPayload(), `otimiza-backup-${todayStr()}.json`);
+  showToast('Backup exportado!','⇩');
+}
+function importBackup(ev){
+  const file=ev.target.files[0]; ev.target.value='';
+  if(!file) return;
+  const r=new FileReader();
+  r.onload=()=>{
+    let d;
+    try{ const j=JSON.parse(r.result); d=j.data||j; }catch(e){ alert('Arquivo inválido.'); return; }
+    if(!Array.isArray(d.txs)){ alert('Arquivo não contém transações válidas.'); return; }
+    if(!confirm(`Importar ${d.txs.length} transações e ${(d.goals||[]).length} metas?\nOs dados atuais serão SUBSTITUÍDOS (um backup deles será baixado antes).`)) return;
+    if(!dataLocked) downloadJSON(backupPayload(), `otimiza-antes-importacao-${todayStr()}.json`);
+    applyData(d); dataLocked=false; saveData();
+    checkTasks(); checkBadges(); updateStreak();
+    showToast('Backup importado!','⇧'); navigate('dashboard');
+  };
+  r.readAsText(file);
 }
 
 // ─── MODAL META ──────────────────────────────────────────────────────────────
@@ -1282,6 +1332,7 @@ function addGoal(){
   const current =parseFloat(document.getElementById('gCurrent').value)||0;
   const deadline=document.getElementById('gDeadline').value;
   if(!name||!target||!deadline){ alert('Preencha nome, valor e prazo.'); return; }
+  if(target<=0||current<0){ alert('Valores devem ser positivos.'); return; }
   goals.push({id:Date.now(),name,target,current,deadline});
   saveData();
   document.getElementById('goalModal').classList.remove('open');
