@@ -190,3 +190,38 @@ body.hit .hud,body.hit .hero{animation:glitch .45s steps(2) 2}
   clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px)}
 .dd.on{filter:none;opacity:1}
 .term-card{text-align:left}
+
+/* =====================================================================
+   HOLOGRÁFICO — referência visual: painéis de vidro azul, anéis em %,
+   linhas de luz (imagens enviadas pelo usuário, usadas só como estilo)
+   ===================================================================== */
+:root,body.light-mode{--glass:linear-gradient(160deg,rgba(0,170,255,.11),rgba(0,60,140,.10) 45%,rgba(0,20,45,.35));--glass-line:rgba(110,220,255,.38)}
+body{background-image:
+    radial-gradient(70% 50% at 80% -5%,rgba(0,120,255,.28),transparent 70%),
+    radial-gradient(55% 45% at -5% 95%,rgba(0,243,255,.14),transparent 70%),
+    radial-gradient(40% 30% at 100% 100%,rgba(255,0,85,.07),transparent 70%),
+    linear-gradient(rgba(0,243,255,.035) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,243,255,.035) 1px,transparent 1px);
+  background-size:auto,auto,auto,28px 28px,28px 28px}
+.card,.kpi,.extract-group,.month-nav,.goal-card,.daily-strip,.hud{
+  background:var(--glass),rgba(6,16,32,.72);border:1px solid var(--glass-line);
+  box-shadow:inset 0 1px 0 rgba(170,240,255,.18),inset 0 0 24px rgba(0,160,255,.07);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.hero{background:linear-gradient(140deg,rgba(0,200,255,.22),rgba(0,70,160,.16) 50%,rgba(4,14,30,.6))!important;border:1px solid rgba(120,230,255,.5)}
+.card-head h3,.kpi-label,.hero-label,.section-label{color:#7fe9ff;text-shadow:0 0 8px rgba(0,243,255,.35)}
+
+/* Anéis de medição (estilo "80%" das imagens) */
+.rings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 4px}
+.ring{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0;width:100%}
+.ring svg{width:76px;height:76px;filter:drop-shadow(0 0 6px rgba(0,243,255,.45))}
+.ring .rv{font:700 15px var(--mono);fill:#e9fbff}
+.ring small{font:700 .6rem var(--hud);letter-spacing:.12em;color:var(--dim);text-transform:uppercase}
+
+/* Holograma decorativo no login */
+.holo{width:100%;max-width:400px;margin:0 auto 14px;display:block;filter:drop-shadow(0 0 10px rgba(0,243,255,.5))}
+.holo .b{animation:rise 2.4s ease-in-out infinite alternate;transform-origin:bottom;transform-box:fill-box}
+@keyframes rise{from{transform:scaleY(.55)}to{transform:scaleY(1)}}
+#login-screen{background:radial-gradient(70% 50% at 70% 0%,rgba(0,120,255,.3),transparent 70%),radial-gradient(50% 40% at 0% 100%,rgba(0,243,255,.15),transparent 70%),#05080f}
+.login-card{background:var(--glass),rgba(6,16,32,.8);border:1px solid var(--glass-line);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+@media (prefers-reduced-motion:reduce){.holo .b{animation:none}}
+.link-btn{color:var(--blue)}.login-row{align-items:center}

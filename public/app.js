@@ -124,6 +124,8 @@ function parseMoney(str) {
   const s = String(str ?? '').trim().replace(/[R$\s]/g, '');
   if (!s) return NaN;
   if (s.includes(',')) return parseFloat(s.replace(/\./g, '').replace(',', '.'));
+  // Sem vírgula: "2.000" / "1.234.567" = separador de milhar (padrão BR); "50.5" / "10.99" = decimal
+  if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) return parseFloat(s.replace(/\./g, ''));
   return parseFloat(s);
 }
 function catInfo(id) {

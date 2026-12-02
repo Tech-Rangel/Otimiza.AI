@@ -101,7 +101,23 @@ function hudHtml(g, h, compact) {
     </button>
     <button class="hud-bar" onclick="openHpSheet()"><span class="hud-lbl">INTEGRIDADE</span><span class="meter hp ${hpCls(h.hp)}"><i style="width:${h.hp}%"></i></span><span class="hud-val">${h.hp}%</span></button>
     <button class="hud-bar" onclick="openLevelSheet()"><span class="hud-lbl">XP</span><span class="meter xp"><i style="width:${Math.round(g.level.ratio * 100)}%"></i></span><span class="hud-val">${g.level.max ? 'MAX' : (g.level.need - g.level.into).toLocaleString('pt-BR') + ' p/ LV' + (g.level.lv + 1)}</span></button>
+    ${compact ? '' : ringsHtml(g, h)}
     ${!h.hasBudgets ? `<button class="hud-hint" onclick="openBudgetSheet()">⚠ Escudo sem limites por categoria. Configurar ›</button>` : ''}
+  </div>`;
+}
+function ringSvg(p, color, label, txt) {
+  const r = 30, c = 2 * Math.PI * r, v = Math.max(0, Math.min(1, p));
+  return `<span class="ring"><svg viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="${r}" fill="none" stroke="rgba(0,243,255,.14)" stroke-width="7"/>
+    <circle cx="38" cy="38" r="${r}" fill="none" stroke="${color}" stroke-width="7" stroke-dasharray="${(c * v).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 38 38)"/>
+    <text class="rv" x="38" y="43" text-anchor="middle">${esc(txt)}</text></svg><small>${esc(label)}</small></span>`;
+}
+function ringsHtml(g, h) {
+  const a = h.a; const day = todayStr(); const ms = AI.dailyMissions(day, g.idx); const md = ms.filter(m => m.done(day, g.idx)).length;
+  const sv = a.savingsRate;
+  return `<div class="rings">
+    <button onclick="openHpSheet()">${ringSvg(h.hp / 100, h.hp > 66 ? '#00f3ff' : h.hp > 33 ? '#ffd23f' : '#ff0055', 'Integridade', h.hp + '%')}</button>
+    <button onclick="openKpiSheet('savings')">${ringSvg(sv == null ? 0 : sv, sv == null ? '#557089' : sv >= 0.2 ? '#00ff88' : sv >= 0 ? '#ffd23f' : '#ff0055', 'Poupança', sv == null ? '—' : Math.round(sv * 100) + '%')}</button>
+    <button onclick="navigateTo('quest')">${ringSvg(ms.length ? md / ms.length : 0, '#00f3ff', 'Missões', md + '/' + ms.length)}</button>
   </div>`;
 }
 function missionHtml(m, done, day, extra = '') {
