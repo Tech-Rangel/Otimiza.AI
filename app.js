@@ -117,7 +117,10 @@ let charts = {};
 // UTILITIES
 // ══════════════════════════════════════════════════════════════════════
 const fmt = (v) => 'R$ ' + (v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const todayStr = () => new Date().toISOString().split('T')[0];
+// Data LOCAL (toISOString usa UTC: em Noronha, após 22h, "hoje" virava amanhã)
+const localDateStr = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const todayStr = () => localDateStr();
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = (id) => document.getElementById(id);
 const $$ = (sel) => document.querySelectorAll(sel);
 
@@ -151,20 +154,27 @@ function getStreak(txs) {
   let streak = 0;
   const d = new Date();
   while (true) {
-    const s = d.toISOString().split('T')[0];
+    const s = localDateStr(d);
     if (days.has(s)) { streak++; d.setDate(d.getDate() - 1); }
     else break;
   }
   return streak;
 }
 
-function calcScore(txs, goals, taskPoints) {
-  if (!txs.length) return 0;
+const goalRatio = (g) => (g.target > 0 ? g.current / g.target : 0);
+
+function scoreParts(txs, goals) {
   const tot = totals(getMonthTx(txs, 0));
   const pct = tot.income > 0 ? tot.expense / tot.income : 1;
   const ctrl = Math.round(Math.max(0, Math.min(100, (1 - pct) * 150)));
   const cons = Math.min(100, txs.length * 4);
-  const gp = goals.length > 0 ? Math.round(goals.reduce((a, g) => a + Math.min(1, g.current / g.target), 0) / goals.length * 100) : 50;
+  const gp = goals.length > 0 ? Math.round(goals.reduce((a, g) => a + Math.min(1, goalRatio(g)), 0) / goals.length * 100) : 50;
+  return { ctrl, cons, gp };
+}
+
+function calcScore(txs, goals, taskPoints) {
+  if (!txs.length) return 0;
+  const { ctrl, cons, gp } = scoreParts(txs, goals);
   const base = Math.round((ctrl * 0.4 + cons * 0.35 + gp * 0.25) * 10);
   return Math.min(1000, base + taskPoints);
 }
@@ -176,7 +186,7 @@ function showToast(msg, icon = '📋') {
   const container = $('toast-container');
   const toast = document.createElement('div');
   toast.className = 'toast';
-  toast.innerHTML = `<span class="toast-icon">${icon}</span><span>${msg}</span>`;
+  toast.innerHTML = `<span class="toast-icon">${esc(icon)}</span><span>${esc(msg)}</span>`;
   container.appendChild(toast);
   setTimeout(() => { toast.style.opacity = '0'; toast.style.transform = 'translateX(100%)'; setTimeout(() => toast.remove(), 300); }, 3500);
 }
@@ -313,56 +323,98 @@ auth.onAuthStateChanged(async (user) => {
     await loadUserData();
     renderAll();
   } else {
+    stopUserData();
     state.user = null;
-    state.txs = [];
-    state.goals = [];
-    state.tasks = buildTasks();
-    state.badges = buildBadges();
-    state.taskPoints = 0;
+    resetLocalState();
     $('login-screen').style.display = 'flex';
     $('main-app').classList.remove('active');
   }
 });
 
 // ══════════════════════════════════════════════════════════════════════
-// FIRESTORE DATA
+// FIRESTORE DATA — mesma coleção/documento/formato de antes (userData/{uid})
 // ══════════════════════════════════════════════════════════════════════
-async function loadUserData() {
-  if (!state.user) return;
-  const uid = state.user.uid;
+// dataReady só fica true quando o documento foi lido com sucesso.
+// Sem isso, uma falha de rede na leitura deixava o estado vazio e o próximo
+// lançamento SOBRESCREVIA todo o histórico na nuvem.
+let dataReady = false;
+let unsubUserData = null;
 
-  try {
-    const doc = await db.collection('userData').doc(uid).get();
-    if (doc.exists) {
-      const data = doc.data();
-      state.txs = data.txs || [];
-      state.goals = data.goals || [];
-      state.tasks = data.tasks && data.tasks.length ? data.tasks : buildTasks();
-      state.badges = data.badges && data.badges.length ? data.badges : buildBadges();
-      state.taskPoints = data.taskPoints || 0;
-      state.profile = data.profile || { dreams: '', debtOld: '', debtNext: '', objectives: '' };
-    } else {
-      state.txs = [];
-      state.goals = [];
-      state.tasks = buildTasks();
-      state.badges = buildBadges();
-      state.taskPoints = 0;
-    }
-  } catch (err) {
-    console.error('Error loading data:', err);
-    // Fallback to defaults
-    state.txs = [];
-    state.goals = [];
-    state.tasks = buildTasks();
-    state.badges = buildBadges();
-    state.taskPoints = 0;
+function resetLocalState() {
+  state.txs = [];
+  state.goals = [];
+  state.tasks = buildTasks();
+  state.badges = buildBadges();
+  state.taskPoints = 0;
+  state.profile = { dreams: '', debtOld: '', debtNext: '', objectives: '' };
+}
+
+function applyUserDoc(doc) {
+  if (doc.exists) {
+    const data = doc.data();
+    state.txs = Array.isArray(data.txs) ? data.txs : [];
+    state.goals = Array.isArray(data.goals) ? data.goals : [];
+    state.tasks = data.tasks && data.tasks.length ? data.tasks : buildTasks();
+    state.badges = data.badges && data.badges.length ? data.badges : buildBadges();
+    state.taskPoints = data.taskPoints || 0;
+    state.profile = data.profile || { dreams: '', debtOld: '', debtNext: '', objectives: '' };
+  } else {
+    resetLocalState();
   }
 }
 
-async function saveUserData() {
-  if (!state.user) return;
-  const uid = state.user.uid;
+function showDataError(show) {
+  let el = document.getElementById('data-error-banner');
+  if (!show) { if (el) el.remove(); return; }
+  if (el) return;
+  el = document.createElement('div');
+  el.id = 'data-error-banner';
+  el.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:9999;background:#b3261e;color:#fff;padding:10px 14px;font-size:14px;text-align:center;';
+  el.innerHTML = 'Não foi possível carregar seus dados. Nada será gravado para não apagar o histórico. <button style="margin-left:8px;padding:4px 10px;border-radius:6px;border:0;cursor:pointer" onclick="location.reload()">Tentar de novo</button>';
+  document.body.appendChild(el);
+}
 
+// Escuta o documento em tempo real: celular e computador ficam sincronizados,
+// evitando que um aparelho com dados antigos sobrescreva lançamentos do outro.
+function loadUserData() {
+  if (!state.user) return Promise.resolve();
+  const uid = state.user.uid;
+  if (unsubUserData) unsubUserData();
+  dataReady = false;
+  return new Promise((resolve) => {
+    let first = true;
+    unsubUserData = db.collection('userData').doc(uid).onSnapshot((doc) => {
+      if (!doc.metadata.hasPendingWrites) {
+        applyUserDoc(doc);
+        dataReady = true;
+        showDataError(false);
+        if (!first) renderAll();
+      }
+      if (first) { first = false; resolve(); }
+    }, (err) => {
+      console.error('Error loading data:', err);
+      dataReady = false;
+      resetLocalState();
+      showDataError(true);
+      if (first) { first = false; resolve(); }
+    });
+  });
+}
+
+function stopUserData() {
+  if (unsubUserData) { unsubUserData(); unsubUserData = null; }
+  dataReady = false;
+}
+
+function canWrite() {
+  if (dataReady) return true;
+  showToast('Seus dados ainda não carregaram. Nada foi alterado.', '⚠️');
+  return false;
+}
+
+async function saveUserData() {
+  if (!state.user || !dataReady) return false;
+  const uid = state.user.uid;
   try {
     await db.collection('userData').doc(uid).set({
       txs: state.txs,
@@ -373,8 +425,11 @@ async function saveUserData() {
       profile: state.profile,
       updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     });
+    return true;
   } catch (err) {
     console.error('Error saving data:', err);
+    showToast('Erro ao salvar na nuvem. Verifique a conexão e tente de novo.', '⚠️');
+    return false;
   }
 }
 
@@ -413,7 +468,7 @@ function checkAndCompleteTasks() {
   const todayTxs = state.txs.filter(t => t.date === today);
 
   const yd = new Date(); yd.setDate(yd.getDate() - 1);
-  const ydStr = yd.toISOString().split('T')[0];
+  const ydStr = localDateStr(yd);
   const ydExp = state.txs.filter(t => t.date === ydStr && t.type === 'expense').reduce((a, b) => a + b.amount, 0);
   const tdExp = todayTxs.filter(t => t.type === 'expense').reduce((a, b) => a + b.amount, 0);
 
@@ -426,7 +481,7 @@ function checkAndCompleteTasks() {
     ctrl80: tot.income > 0 && (tot.expense / tot.income) < 0.8,
     posMth: tot.balance > 0,
     hasGoal: state.goals.length > 0,
-    goal50: state.goals.some(g => g.current / g.target >= 0.5),
+    goal50: state.goals.some(g => goalRatio(g) >= 0.5),
   };
 
   let addedPts = 0;
@@ -484,7 +539,7 @@ function openTxModal() {
   // Popular select de metas
   const goalSelect = $('tx-goal-id');
   goalSelect.innerHTML = '<option value="">Nenhuma meta selecionada</option>' + 
-    state.goals.map(g => `<option value="${g.id}">${g.name}</option>`).join('');
+    state.goals.map(g => `<option value="${g.id}">${esc(g.name)}</option>`).join('');
     
   updateTxTypeUI();
   renderTxCats();
@@ -534,6 +589,7 @@ async function saveTx() {
   const recurring = $('tx-recurring').checked;
   const goalId = $('tx-goal-id').value;
 
+  if (!canWrite()) return;
   if (!amount || amount <= 0) { alert('Digite um valor válido.'); return; }
   if (!txCat) { alert('Selecione uma categoria.'); return; }
   if (!date) { alert('Selecione uma data.'); return; }
@@ -541,14 +597,14 @@ async function saveTx() {
   const info = catInfo(txCat);
   const desc = descRaw || info.label;
 
-  const tx = { id: Date.now(), type: txType, amount, desc, cat: txCat, date, recurring, goalId };
+  const tx = { id: Date.now(), type: txType, amount: Math.round(amount * 100) / 100, desc, cat: txCat, date, recurring, goalId };
   state.txs.unshift(tx);
 
   // Se houver meta vinculada, aumenta o progresso da meta
   if (goalId && txType === 'income') {
     state.goals = state.goals.map(g => {
       if (g.id == goalId) {
-        return { ...g, current: g.current + amount };
+        return { ...g, current: Math.round((g.current + tx.amount) * 100) / 100 };
       }
       return g;
     });
@@ -557,7 +613,7 @@ async function saveTx() {
 
   checkAndCompleteTasks();
   checkBadges();
-  await saveUserData();
+  saveUserData();
 
   closeTxModal({ target: $('tx-modal') });
   showToast(
@@ -568,11 +624,19 @@ async function saveTx() {
 }
 
 async function deleteTx(id) {
-  if (!confirm('Excluir esta transação?')) return;
+  if (!canWrite()) return;
+  const tx = state.txs.find(t => t.id === id);
+  if (!tx) return;
+  const linked = tx.goalId && tx.type === 'income' && state.goals.some(g => g.id == tx.goalId);
+  if (!confirm(linked ? 'Excluir esta transação? O valor também será retirado da meta vinculada.' : 'Excluir esta transação?')) return;
   state.txs = state.txs.filter(t => t.id !== id);
+  // Antes, excluir um aporte deixava o valor "fantasma" na meta
+  if (linked) {
+    state.goals = state.goals.map(g => g.id == tx.goalId ? { ...g, current: Math.max(0, Math.round((g.current - tx.amount) * 100) / 100) } : g);
+  }
   checkAndCompleteTasks();
   checkBadges();
-  await saveUserData();
+  saveUserData();
   renderAll();
 }
 
@@ -600,14 +664,16 @@ async function saveGoal() {
   const current = parseFloat($('goal-current').value) || 0;
   const deadline = $('goal-deadline').value;
 
+  if (!canWrite()) return;
   if (!name || !target || !deadline) { alert('Preencha nome, valor e prazo.'); return; }
+  if (target <= 0 || current < 0) { alert('Os valores devem ser positivos.'); return; }
 
   const goal = { id: Date.now(), name, target, current, deadline };
   state.goals.push(goal);
 
   checkAndCompleteTasks();
   checkBadges();
-  await saveUserData();
+  saveUserData();
 
   closeGoalModal({ target: $('goal-modal') });
   showToast(`Meta "${name}" criada com sucesso!`, '🎯');
@@ -615,9 +681,10 @@ async function saveGoal() {
 }
 
 async function deleteGoal(id) {
+  if (!canWrite()) return;
   if (!confirm('Excluir esta meta?')) return;
   state.goals = state.goals.filter(g => g.id !== id);
-  await saveUserData();
+  saveUserData();
   renderAll();
 }
 
@@ -642,6 +709,7 @@ function closeProfileModal(e) {
 }
 
 async function saveProfile() {
+  if (!canWrite()) return;
   state.profile = {
     dreams: $('prof-dreams').value.trim(),
     debtOld: $('prof-debt-old').value.trim(),
@@ -649,7 +717,7 @@ async function saveProfile() {
     objectives: $('prof-objectives').value.trim(),
   };
   
-  await saveUserData();
+  saveUserData();
   showToast('Perfil de inteligência atualizado! 🧠', '✨');
   closeProfileModal({ target: $('profile-modal') });
   renderAll();
@@ -828,7 +896,7 @@ function renderMonthly() {
       const prW = Math.round(pr / maxV * 100);
       return `
         <div class="compare-row">
-          <div class="compare-cat">${c}</div>
+          <div class="compare-cat">${esc(c)}</div>
           <div class="compare-bars">
             <div class="fluid-bar bg-dark"><div class="fluid-bar-fill info" style="width:${currW}%"></div></div>
             <div class="fluid-bar bg-dark" style="margin-top:4px"><div class="fluid-bar-fill" style="background:var(--bg-5);width:${prW}%"></div></div>
@@ -925,9 +993,9 @@ function renderGoals() {
   }
 
   $('goals-list').innerHTML = state.goals.map(g => {
-    const pct = Math.min(100, Math.round(g.current / g.target * 100));
-    const rem = g.target - g.current;
-    const days = Math.max(0, Math.round((new Date(g.deadline).getTime() - Date.now()) / 86400000));
+    const pct = Math.min(100, Math.round(goalRatio(g) * 100));
+    const rem = Math.max(0, g.target - g.current);
+    const days = Math.max(0, Math.ceil((new Date(g.deadline + 'T00:00:00') - new Date(todayStr() + 'T00:00:00')) / 86400000));
     const dl = new Date(g.deadline + 'T00:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
     const barClass = pct >= 80 ? 'primary' : pct >= 50 ? 'warning' : 'destructive';
 
@@ -935,7 +1003,7 @@ function renderGoals() {
       <div class="goal-card">
         <div class="goal-header">
           <div>
-            <div class="goal-name">${g.name}</div>
+            <div class="goal-name">${esc(g.name)}</div>
             <div class="goal-amounts">${fmt(g.current)} de ${fmt(g.target)}</div>
           </div>
           <div class="goal-meta">
@@ -1002,10 +1070,10 @@ function renderInsights() {
 
   $('insights-list').innerHTML = items.map(ins => {
     if (ins.type === 'info') {
-      return `<div class="insight-card"><div class="insight-icon">${ins.icon}</div><div><div class="insight-title">${ins.title}</div><div class="insight-text">${ins.text}</div></div></div>`;
+      return `<div class="insight-card"><div class="insight-icon">${ins.icon}</div><div><div class="insight-title">${esc(ins.title)}</div><div class="insight-text">${esc(ins.text)}</div></div></div>`;
     } else {
       const cls = ins.type === 'danger' ? 'danger' : 'warning';
-      return `<div class="alert-card ${cls}"><span>${ins.icon}</span><span><strong>${ins.title}:</strong> ${ins.text}</span></div>`;
+      return `<div class="alert-card ${cls}"><span>${ins.icon}</span><span><strong>${esc(ins.title)}:</strong> ${esc(ins.text)}</span></div>`;
     }
   }).join('');
 }
@@ -1048,11 +1116,7 @@ function renderTasks() {
 // ══════════════════════════════════════════════════════════════════════
 function renderScore() {
   const score = calcScore(state.txs, state.goals, state.taskPoints);
-  const tot = totals(getMonthTx(state.txs, 0));
-  const pct = tot.income > 0 ? tot.expense / tot.income : 1;
-  const ctrl = Math.round(Math.max(0, Math.min(100, (1 - pct) * 150)));
-  const cons = Math.min(100, state.txs.length * 4);
-  const gp = state.goals.length > 0 ? Math.round(state.goals.reduce((a, g) => a + Math.min(1, g.current / g.target), 0) / state.goals.length * 100) : 0;
+  const { ctrl, cons, gp } = scoreParts(state.txs, state.goals);
   const lv = getLevel(score);
 
   $('score-number').textContent = score;
@@ -1091,7 +1155,7 @@ function txItemHtml(tx) {
     <div class="tx-item">
       <div class="tx-icon" style="${info.cls}">${info.em}</div>
       <div class="tx-info">
-        <div class="tx-desc">${tx.desc}</div>
+        <div class="tx-desc">${esc(tx.desc)}</div>
         <div class="tx-cat">${info.label}${tx.recurring ? ' · Fixo' : ''}</div>
       </div>
       <div class="tx-date">${d}</div>
@@ -1204,4 +1268,38 @@ function renderPage(page) {
     case 'tasks': renderTasks(); break;
     case 'score': renderScore(); break;
   }
+}
+
+// ══════════════════════════════════════════════════════════════════════
+// EXPORTAÇÃO (somente leitura — não altera nada na nuvem)
+// ══════════════════════════════════════════════════════════════════════
+function downloadFile(content, name, type) {
+  const blob = new Blob([content], { type });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+function exportJSON() {
+  if (!canWrite()) return; // garante que os dados carregaram
+  const payload = {
+    app: 'Cofre.AI', exportedAt: new Date().toISOString(), user: { email: state.user.email, name: state.user.name },
+    data: { txs: state.txs, goals: state.goals, tasks: state.tasks, badges: state.badges, taskPoints: state.taskPoints, profile: state.profile }
+  };
+  downloadFile(JSON.stringify(payload, null, 2), `cofre-backup-${todayStr()}.json`, 'application/json');
+  showToast('Backup exportado!', '⬇️');
+}
+
+function exportCSV() {
+  if (!canWrite()) return;
+  const q = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const goalName = (id) => (state.goals.find(g => g.id == id) || {}).name || '';
+  const rows = [['Data', 'Tipo', 'Categoria', 'Descrição', 'Valor', 'Fixo', 'Meta'].map(q).join(';')];
+  [...state.txs].sort((a, b) => a.date.localeCompare(b.date)).forEach(t => {
+    const v = (t.type === 'expense' ? -t.amount : t.amount).toFixed(2).replace('.', ',');
+    rows.push([t.date, t.type === 'income' ? 'Receita' : 'Despesa', catInfo(t.cat).label, t.desc, v, t.recurring ? 'Sim' : 'Não', goalName(t.goalId)].map(q).join(';'));
+  });
+  downloadFile('\ufeff' + rows.join('\r\n'), `cofre-extrato-${todayStr()}.csv`, 'text/csv;charset=utf-8');
+  showToast('Extrato exportado para Excel!', '📊');
 }

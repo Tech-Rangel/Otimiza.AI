@@ -368,6 +368,9 @@
       <button class="bottom-nav-btn" data-page="goals" onclick="navigateTo('goals')">
         <span class="bnav-icon">◉</span>Metas
       </button>
+      <button class="bottom-nav-btn" data-page="insights" onclick="navigateTo('insights')">
+        <span class="bnav-icon">✦</span>Insights
+      </button>
       <button class="bottom-nav-btn" data-page="tasks" onclick="navigateTo('tasks')">
         <span class="bnav-icon">⬡</span>Tarefas
       </button>
@@ -490,6 +493,11 @@
       <div class="section-label" style="margin-top: 20px; font-size: 0.7rem; text-transform: uppercase; color: var(--text-dim); border-bottom: 1px solid var(--glass-border); padding-bottom: 4px; margin-bottom: 12px;">Minha Conta</div>
       <div class="form-group">
         <button class="btn-google" onclick="handleChangePassword()">Resetar Senha via Email</button>
+      </div>
+      <div class="section-label" style="margin-top: 20px; font-size: 0.7rem; text-transform: uppercase; color: var(--text-dim); border-bottom: 1px solid var(--glass-border); padding-bottom: 4px; margin-bottom: 12px;">Meus Dados</div>
+      <div class="form-group" style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn-google" style="flex:1" onclick="exportCSV()">📊 Exportar extrato (Excel)</button>
+        <button class="btn-google" style="flex:1" onclick="exportJSON()">⬇️ Backup completo (.json)</button>
       </div>
     </div>
 

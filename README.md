@@ -1,22 +1,24 @@
-# Otimiza.AI
+# Cofre.AI (Otimiza.AI)
 
-Controle financeiro pessoal em um único arquivo HTML (`index.html`; `Otimiza.html` é cópia idêntica).
+App de controle financeiro pessoal. Produção: https://otimizaai-b0ed2.web.app/
 
-## Onde ficam os dados
-Somente no `localStorage` do navegador, nas chaves `finn_users`, `finn_session` e `finn_<email>_data`.
-Use a página **Backup** para exportar/importar um `.json` regularmente.
+- `index.html`, `app.js`, `style.css`: app em produção (Firebase Auth + Firestore, documento `userData/{uid}`).
+- `legacy/finn-v1.html`: versão antiga de arquivo único (localStorage), mantida só como histórico.
 
-## Changelog v1.1 (dez/2026)
-- **Correção crítica:** erro de sintaxe em `renderTasks` (`${t.done?'done'}`) impedia o script principal de rodar.
-- Bloco Firebase removido: nunca executava (imports sem import map, funções não importadas, app inicializado 2x).
+## Publicar
+```bash
+npm i -g firebase-tools   # uma vez
+firebase login            # uma vez
+firebase deploy --only hosting
+```
+O deploy de hosting só troca os arquivos do site. Não mexe no Firestore (seus dados).
+
+## Changelog — dez/2026
+- **Proteção contra perda de dados:** se a leitura da nuvem falhasse (rede instável), o app ficava vazio e o próximo lançamento apagava o histórico inteiro. Agora as gravações ficam bloqueadas até os dados carregarem, e aparece um aviso.
+- **Sincronização em tempo real** (`onSnapshot`): celular e computador ficam iguais, e um aparelho desatualizado não sobrescreve lançamentos feitos no outro.
+- Erros ao salvar aparecem na tela (antes falhavam em silêncio). A tela não trava esperando a rede.
 - Datas em horário local (antes UTC: lançamentos após 22h em Noronha caíam no dia seguinte e quebravam o streak).
-- Navegação inferior no mobile (antes, abaixo de 768px, só o Dashboard era acessível).
-- Página Backup (exportar/importar JSON, com backup automático antes de importar).
-- Botão "+ Aporte" nas metas (antes não havia como atualizar o valor guardado).
-- Proteção: se os dados salvos estiverem ilegíveis, o app não grava por cima.
-- Escape de HTML em descrições/nome de metas; senhas com acento não quebram mais o cadastro.
-- Score: tela e cálculo usam a mesma regra para "Metas".
-
-## Próximos passos sugeridos
-- Sincronização em nuvem só com Firebase Auth + regras do Firestore por usuário (dados financeiros não podem ficar abertos por e-mail).
-- Edição de transações; tarefas diárias que reiniciam a cada dia.
+- Excluir uma receita vinculada a uma meta agora retira o valor da meta.
+- Insights adicionado ao menu do celular (antes só dava para abrir no computador).
+- Exportação: extrato em CSV (abre no Excel) e backup completo em JSON, em Perfil → Meus Dados.
+- Escape de HTML em descrições, metas e perfil; proteção contra divisão por zero nas metas; score com a mesma regra na tela e no cálculo.
