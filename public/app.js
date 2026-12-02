@@ -508,7 +508,7 @@ function navigateTo(page) {
   state.currentPage = page;
   $$('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + page));
   $$('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.page === page));
-  const inBar = ['dashboard', 'extract', 'analytics'].includes(page);
+  const inBar = ['dashboard', 'extract', 'quest'].includes(page);
   $$('.bn-btn').forEach(b => b.classList.toggle('active', b.dataset.page === page || (!inBar && b.dataset.page === 'more')));
   renderPage(page);
   window.scrollTo({ top: 0 });
@@ -658,6 +658,7 @@ function openWeekdaySheet() {
 
 function openMoreSheet() {
   openSheet('Mais', `<div class="more-grid">
+    <button onclick="navigateTo('analytics')"><i>◎</i>Análises<small>Gráficos e recomendações</small></button>
     <button onclick="navigateTo('monthly')"><i>◷</i>Mensal<small>Fixos e variáveis</small></button>
     <button onclick="navigateTo('goals')"><i>◉</i>Metas<small>${state.goals.length} meta(s)</small></button>
     <button onclick="navigateTo('insights')"><i>✦</i>Insights<small>Leitura automática</small></button>

@@ -16,7 +16,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=3" />
+  <link rel="stylesheet" href="style.css?v=4" />
+  <link rel="stylesheet" href="game.css?v=1" />
 
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
@@ -89,6 +90,7 @@
   <div class="layout">
     <nav class="sidebar" id="sidebar">
       <button class="nav-btn active" data-page="dashboard" onclick="navigateTo('dashboard')"><i>◈</i><span>Início</span></button>
+      <button class="nav-btn" data-page="quest" onclick="navigateTo('quest')"><i>🎮</i><span>Jornada</span></button>
       <button class="nav-btn" data-page="extract" onclick="navigateTo('extract')"><i>☰</i><span>Extrato</span></button>
       <button class="nav-btn" data-page="analytics" onclick="navigateTo('analytics')"><i>◎</i><span>Análises</span></button>
       <button class="nav-btn" data-page="monthly" onclick="navigateTo('monthly')"><i>◷</i><span>Mensal</span></button>
@@ -108,6 +110,8 @@
             <p id="dash-subtitle" class="muted">Resumo do mês</p>
           </div>
         </div>
+        <div id="game-player"></div>
+        <div id="game-daily"></div>
         <div class="month-nav">
           <button class="icon-btn" onclick="shiftMonth(-1)" aria-label="Mês anterior">‹</button>
           <button class="month-label" onclick="shiftMonth(0)" id="dash-month-label">—</button>
@@ -115,6 +119,7 @@
         </div>
 
         <button class="hero card-click" id="dash-hero" onclick="openExtract({month:true})"></button>
+        <div id="game-boss"></div>
         <div class="kpi-grid" id="dash-kpis"></div>
         <div id="dash-alerts"></div>
 
@@ -230,6 +235,18 @@
         <div class="card"><div class="card-head"><h3>Conquistas</h3></div><div class="badge-grid" id="badges-grid"></div></div>
       </section>
 
+      <!-- JORNADA (mini game) -->
+      <section class="page" id="page-quest">
+        <div class="page-head"><div><h1>Jornada do Cofre</h1><p class="muted">Cuide do dinheiro, suba de nível</p></div></div>
+        <div id="quest-player"></div>
+        <div id="quest-boss"></div>
+        <div class="card"><div class="card-head"><h3>Missões de hoje</h3><span class="tag" id="quest-reset">renova à meia-noite</span></div><div id="quest-daily"></div></div>
+        <div class="card"><div class="card-head"><h3>Missões épicas</h3><span class="tag">uma vez só</span></div><div id="quest-epic"></div></div>
+        <div class="card"><div class="card-head"><h3>Sala de troféus</h3><span class="more" id="quest-trophy-count"></span></div><div class="badge-grid" id="quest-trophies"></div></div>
+        <div class="card"><div class="card-head"><h3>Caminho de níveis</h3></div><div id="quest-path"></div></div>
+        <div class="card card-click" onclick="openXpSheet()"><div class="card-head"><h3>De onde vem seu XP</h3><span class="more">detalhar ›</span></div><div id="quest-xp-src"></div></div>
+      </section>
+
       <!-- SCORE -->
       <section class="page" id="page-score">
         <div class="page-head"><div><h1>Score financeiro</h1><p class="muted">Toque em cada item para entender</p></div></div>
@@ -247,7 +264,7 @@
     <button class="bn-btn active" data-page="dashboard" onclick="navigateTo('dashboard')"><i>◈</i>Início</button>
     <button class="bn-btn" data-page="extract" onclick="navigateTo('extract')"><i>☰</i>Extrato</button>
     <button class="bn-fab" onclick="openTxModal()" aria-label="Novo lançamento">+</button>
-    <button class="bn-btn" data-page="analytics" onclick="navigateTo('analytics')"><i>◎</i>Análises</button>
+    <button class="bn-btn" data-page="quest" onclick="navigateTo('quest')"><i>🎮</i>Jornada</button>
     <button class="bn-btn" data-page="more" onclick="openMoreSheet()"><i>⋯</i>Mais</button>
   </nav>
   <button class="fab desktop-only" onclick="openTxModal()" aria-label="Novo lançamento">+</button>
@@ -329,6 +346,7 @@
   </div>
 </div>
 
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
+<script src="game.js?v=1"></script>
 </body>
 </html>
