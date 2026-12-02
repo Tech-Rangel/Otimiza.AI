@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Cofre.AI — Inteligência Financeira</title>
   <meta name="description" content="Seu cofre digital inteligente. Controle financeiro na palma da mão." />
-  <meta name="theme-color" content="#070b14" />
+  <meta name="theme-color" content="#05080f" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -15,9 +15,9 @@
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css?v=4" />
-  <link rel="stylesheet" href="game.css?v=1" />
+  <link rel="stylesheet" href="cyberpunk-hud.css?v=1" />
 
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
@@ -82,7 +82,7 @@
     </button>
     <div class="topbar-right">
       <button id="streak-badge" class="chip" onclick="openStreakSheet()">🔥 <b id="streak-val">0</b></button>
-      <button class="chip score-chip" onclick="navigateTo('score')"><b id="topbar-score-val">0</b><span>pts</span></button>
+      <button class="chip score-chip" onclick="navigateTo('quest')"><span>LV</span><b id="hud-lv">1</b><b id="topbar-score-val" hidden>0</b></button>
       <button id="user-avatar" class="avatar" onclick="openProfileModal()" aria-label="Perfil">?</button>
     </div>
   </header>
@@ -121,6 +121,7 @@
         <button class="hero card-click" id="dash-hero" onclick="openExtract({month:true})"></button>
         <div id="game-boss"></div>
         <div class="kpi-grid" id="dash-kpis"></div>
+        <div id="game-terminal"></div>
         <div id="dash-alerts"></div>
 
         <div class="card card-click" onclick="openCategorySheet()">
@@ -237,14 +238,16 @@
 
       <!-- JORNADA (mini game) -->
       <section class="page" id="page-quest">
-        <div class="page-head"><div><h1>Jornada do Cofre</h1><p class="muted">Cuide do dinheiro, suba de nível</p></div></div>
+        <div class="page-head"><div><h1>Jornada</h1><p class="muted">Sobreviva ao mês. Suba de rank.</p></div></div>
         <div id="quest-player"></div>
-        <div id="quest-boss"></div>
-        <div class="card"><div class="card-head"><h3>Missões de hoje</h3><span class="tag" id="quest-reset">renova à meia-noite</span></div><div id="quest-daily"></div></div>
+        <div class="card"><div class="card-head"><h3>Terminal tático</h3><span class="tag">IA local</span></div><div id="ai-terminal"></div></div>
+        <div class="card"><div class="card-head"><h3>Missões de hoje</h3><span class="tag">renova 00h</span></div><div id="quest-daily"></div></div>
+        <div class="card"><div class="card-head"><h3>Missões da semana</h3><span class="tag">seg–dom</span></div><div id="quest-weekly"></div></div>
+        <div class="card card-click" onclick="openBudgetSheet()"><div class="card-head"><h3>Limites do escudo</h3><span class="more">editar ›</span></div><div id="quest-budgets"></div></div>
         <div class="card"><div class="card-head"><h3>Missões épicas</h3><span class="tag">uma vez só</span></div><div id="quest-epic"></div></div>
-        <div class="card"><div class="card-head"><h3>Sala de troféus</h3><span class="more" id="quest-trophy-count"></span></div><div class="badge-grid" id="quest-trophies"></div></div>
-        <div class="card"><div class="card-head"><h3>Caminho de níveis</h3></div><div id="quest-path"></div></div>
-        <div class="card card-click" onclick="openXpSheet()"><div class="card-head"><h3>De onde vem seu XP</h3><span class="more">detalhar ›</span></div><div id="quest-xp-src"></div></div>
+        <div class="card"><div class="card-head"><h3>Insígnias</h3><span class="more" id="quest-trophy-count"></span></div><div class="badge-grid" id="quest-trophies"></div></div>
+        <div class="card"><div class="card-head"><h3>Patentes</h3></div><div id="quest-path"></div></div>
+        <div class="card card-click" onclick="openXpSheet()"><div class="card-head"><h3>Origem do XP</h3><span class="more">regras ›</span></div><div id="quest-xp-src"></div></div>
       </section>
 
       <!-- SCORE -->
@@ -331,6 +334,9 @@
       <label class="field"><span>Objetivos atuais</span><input id="prof-objectives" type="text" placeholder="Ex.: Reserva de R$ 50 mil" /></label>
       <button class="btn btn-primary btn-block" onclick="saveProfile()">Salvar perfil</button>
 
+      <div class="section-label">Jogo</div>
+      <button class="row-btn" onclick="closeProfileModal();openBudgetSheet()"><span>🛡️</span><span>Limites por categoria</span><span class="chev">›</span></button>
+      <button class="row-btn" onclick="toggleSound()"><span>🔈</span><span id="sound-label">Sons do HUD: desligados</span><span class="chev">›</span></button>
       <div class="section-label">Aparência</div>
       <button class="row-btn" onclick="toggleTheme()"><span id="theme-icon">☀️</span><span id="theme-label">Modo claro</span><span class="chev">›</span></button>
 
@@ -346,7 +352,8 @@
   </div>
 </div>
 
-<script src="app.js?v=4"></script>
-<script src="game.js?v=1"></script>
+<script src="app.js?v=5"></script>
+<script src="aiAdvisor.js?v=1"></script>
+<script src="gameEngine.js?v=2"></script>
 </body>
 </html>

@@ -91,7 +91,7 @@ function buildBadges() {
 // ESTADO
 // ══════════════════════════════════════════════════════════════════════
 let state = {
-  user: null, txs: [], goals: [], tasks: buildTasks(), badges: buildBadges(), taskPoints: 0,
+  user: null, txs: [], goals: [], tasks: buildTasks(), badges: buildBadges(), taskPoints: 0, budgets: {},
   profile: { dreams: '', debtOld: '', debtNext: '', objectives: '' },
   currentPage: 'dashboard', monthOffset: 0, theme: 'dark',
   filters: { type: 'all', cat: 'all', month: 'all', q: '' },
@@ -435,7 +435,7 @@ let dataReady = false;
 let unsubUserData = null;
 
 function resetLocalState() {
-  state.txs = []; state.goals = []; state.tasks = buildTasks(); state.badges = buildBadges(); state.taskPoints = 0;
+  state.txs = []; state.goals = []; state.tasks = buildTasks(); state.badges = buildBadges(); state.taskPoints = 0; state.budgets = {};
   state.profile = { dreams: '', debtOld: '', debtNext: '', objectives: '' };
 }
 function applyUserDoc(doc) {
@@ -447,6 +447,7 @@ function applyUserDoc(doc) {
     state.badges = data.badges && data.badges.length ? data.badges : buildBadges();
     state.taskPoints = data.taskPoints || 0;
     state.profile = data.profile || { dreams: '', debtOld: '', debtNext: '', objectives: '' };
+    state.budgets = data.budgets && typeof data.budgets === 'object' && !Array.isArray(data.budgets) ? data.budgets : {};
   } else resetLocalState();
 }
 function showDataError(show) {
@@ -490,7 +491,8 @@ async function saveUserData() {
   try {
     await db.collection('userData').doc(state.user.uid).set({
       txs: state.txs, goals: state.goals, tasks: state.tasks, badges: state.badges,
-      taskPoints: state.taskPoints, profile: state.profile, updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      taskPoints: state.taskPoints, profile: state.profile, budgets: state.budgets || {},
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     });
     return true;
   } catch (err) {
@@ -659,6 +661,7 @@ function openWeekdaySheet() {
 function openMoreSheet() {
   openSheet('Mais', `<div class="more-grid">
     <button onclick="navigateTo('analytics')"><i>◎</i>Análises<small>Gráficos e recomendações</small></button>
+    <button onclick="closeSheet();openBudgetSheet()"><i>🛡</i>Limites<small>Escudo por categoria</small></button>
     <button onclick="navigateTo('monthly')"><i>◷</i>Mensal<small>Fixos e variáveis</small></button>
     <button onclick="navigateTo('goals')"><i>◉</i>Metas<small>${state.goals.length} meta(s)</small></button>
     <button onclick="navigateTo('insights')"><i>✦</i>Insights<small>Leitura automática</small></button>
@@ -933,11 +936,18 @@ function kpiHtml(label, value, note, onclick, valueCls = '', right = '') {
 }
 function catRowsHtml(a, limit = 5) {
   const total = a.tot.expense || 1;
+  const B = state.budgets || {};
   if (!a.cats.filter(c => c.cur > 0).length) return emptyHtml('📊', 'Sem despesas neste mês.');
-  return a.cats.filter(c => c.cur > 0).slice(0, limit).map(c => `<button class="cat-row" onclick="event.stopPropagation();openExtract({month:true,type:'expense',cat:'${c.id}'})">
+  return a.cats.filter(c => c.cur > 0).slice(0, limit).map(c => {
+    const lim = Number(B[c.id]) || 0;
+    const p = lim ? c.cur / lim : c.cur / total;
+    const color = lim ? (p >= 1 ? 'var(--red)' : p >= 0.8 ? 'var(--gold)' : c.info.color) : c.info.color;
+    const right = lim ? `<span class="${p >= 1 ? 'c-red' : p >= 0.8 ? 'c-gold' : ''}">${pct(p)} do limite</span>` : `<span>${pct(c.cur / total)}</span>`;
+    return `<button class="cat-row" onclick="event.stopPropagation();openExtract({month:true,type:'expense',cat:'${c.id}'})">
     <span class="cat-ico" style="${catBg(c.info)}">${c.info.em}</span>
-    <span class="cat-main"><span class="cat-top"><span>${esc(c.info.label)}</span><span>${pct(c.cur / total)}</span></span><span class="bar"><i style="width:${Math.round(c.cur / total * 100)}%;background:${c.info.color}"></i></span></span>
-    <span class="cat-val">${fmtK(c.cur)}<small>${deltaHtml(c.cur, c.prev)}</small></span></button>`).join('');
+    <span class="cat-main"><span class="cat-top"><span>${esc(c.info.label)}</span>${right}</span><span class="bar"><i style="width:${Math.min(100, Math.round(p * 100))}%;background:${color}"></i></span></span>
+    <span class="cat-val">${fmtK(c.cur)}<small>${lim ? 'de ' + fmtK(lim) : deltaHtml(c.cur, c.prev)}</small></span></button>`;
+  }).join('');
 }
 
 // ══════════════════════════════════════════════════════════════════════
@@ -1244,7 +1254,7 @@ function downloadFile(content, name, type) {
 function exportJSON() {
   if (!canWrite()) return;
   const payload = { app: 'Cofre.AI', exportedAt: new Date().toISOString(), user: { email: state.user.email, name: state.user.name },
-    data: { txs: state.txs, goals: state.goals, tasks: state.tasks, badges: state.badges, taskPoints: state.taskPoints, profile: state.profile } };
+    data: { txs: state.txs, goals: state.goals, tasks: state.tasks, badges: state.badges, taskPoints: state.taskPoints, profile: state.profile, budgets: state.budgets } };
   downloadFile(JSON.stringify(payload, null, 2), `cofre-backup-${todayStr()}.json`, 'application/json');
   showToast('Backup exportado!', '⬇️');
 }

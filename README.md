@@ -31,3 +31,9 @@ Só a pasta `public/` é publicada. O deploy de hosting só troca os arquivos do
 - Editar e duplicar lançamentos; ajuste e plano mensal das metas.
 - Login: "Manter conectado", e-mail lembrado, "Esqueci a senha", tela de carregamento (sem piscar o login), instalável na tela inicial (PWA).
 - Formato dos dados no Firestore inalterado.
+
+## Jornada Cyberpunk — dez/2026 (branch feat/game)
+- `public/gameEngine.js`: XP (+25/dia × combo até ×2, +100 aporte em meta, missões, meses, metas), ranks 1–10 (Recruta Financeiro → Magnata Cyber), HP mensal com dano por limite estourado e recarga semanal, efeitos (XP flutuante, glitch de dano, level up com impacto projetado). Tudo derivado dos lançamentos.
+- `public/aiAdvisor.js`: IA tática local — missões diárias/semanais a partir do histórico (Modo Furtivo, Recarga de Escudo…), sugestão de limites pela média de até 3 meses, log do terminal (só no aparelho).
+- `public/cyberpunk-hud.css`: tema do app inteiro (#05080f, ciano/magenta/verde ácido, chanfros, grade, HUD).
+- Dado novo no Firestore: `userData/{uid}.budgets = { categoria: limiteMensal }`. XP/nível/HP/streak NÃO são gravados.
