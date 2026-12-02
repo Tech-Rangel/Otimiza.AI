@@ -371,20 +371,21 @@ async function handleRegister() {
     await ensureUserDoc(cred.user);
   } catch (err) { showLoginError(AUTH_MSGS[err.code] || err.message); }
 }
-async function handleGoogleLogin() {
+// IMPORTANTE: o popup precisa abrir no MESMO toque do usuário, sem nenhum "await" antes.
+// Qualquer espera antes faz o Safari/Chrome do celular bloquear a janela do Google.
+// A persistência é aplicada antes (ao carregar a página e ao mudar o checkbox).
+function handleGoogleLogin() {
   hideLoginError();
+  rememberChoice();
   const provider = new firebase.auth.GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
-  try {
-    await applyPersistence();
-    const res = await auth.signInWithPopup(provider);
-    await ensureUserDoc(res.user);
-  } catch (err) {
-    if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/cancelled-popup-request'].includes(err.code)) {
-      try { await auth.signInWithRedirect(provider); return; } catch (e2) { err = e2; }
-    }
-    if (err.code !== 'auth/popup-closed-by-user') showLoginError('Erro ao entrar com Google: ' + (AUTH_MSGS[err.code] || err.message));
-  }
+  auth.signInWithPopup(provider)
+    .then(res => ensureUserDoc(res.user))
+    .catch(err => {
+      if (err.code === 'auth/popup-closed-by-user' || err.code === 'auth/cancelled-popup-request') return;
+      if (err.code === 'auth/popup-blocked') { showLoginError('O navegador bloqueou a janela do Google. Permita pop-ups para este site e toque de novo.'); return; }
+      showLoginError('Erro ao entrar com Google: ' + (AUTH_MSGS[err.code] || err.message));
+    });
 }
 async function handleForgotPassword() {
   const email = $('login-email').value.trim();
@@ -397,6 +398,8 @@ function handleLogout() { if (confirm('Sair da conta neste aparelho?')) { closeP
 document.addEventListener('DOMContentLoaded', () => {
   const r = localStorage.getItem('cofre-remember');
   if ($('remember-me')) $('remember-me').checked = r !== '0';
+  applyPersistence(); // já deixa a persistência definida antes de qualquer login
+  if ($('remember-me')) $('remember-me').addEventListener('change', applyPersistence);
   const last = localStorage.getItem('cofre-last-email');
   if (last && $('login-email')) $('login-email').value = last;
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAllSheets(); });
