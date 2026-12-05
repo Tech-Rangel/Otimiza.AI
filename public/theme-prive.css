@@ -190,3 +190,6 @@ body:not(.theme-prive) .pv-range::-webkit-slider-runnable-track{background:linea
 body.theme-prive #streak-badge,body.theme-prive .score-chip{display:none}
 /* ── Início do Privé sem duplicatas ── */
 body.theme-prive #page-dashboard>.month-nav,body.theme-prive #dash-hero,body.theme-prive #dash-kpis{display:none}
+/* botão de modelo no login sempre clicável (o holograma ficava por cima) */
+.login-skin{z-index:5}
+.holo{pointer-events:none;position:relative;z-index:0}
