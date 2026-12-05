@@ -1,0 +1,192 @@
+/* =====================================================================
+   COFRE PRIVÉ — private bank (ativo com body.theme-prive)
+   Preto profundo · dourado champanhe · serifa clássica
+   Sobrescreve o tema Cyberpunk; desligar a classe volta ao Cyberpunk.
+   ===================================================================== */
+/* botão de alternância (visível nos dois temas) */
+.skin-btn{gap:5px;font:700 .68rem var(--mono,monospace);letter-spacing:.08em}
+.skin-ico{font-size:.9rem}
+.login-skin{position:absolute;top:14px;right:14px}
+.login-card{position:relative}
+.prive-mark{display:none}
+#prive-home{display:none}
+
+body.theme-prive{
+  --bg:#0b0a08; --bg-2:#100e0b; --card:#13110d; --card-2:#1a160f;
+  --line:rgba(201,169,110,.14); --line-2:rgba(201,169,110,.30);
+  --text:#efe7d8; --dim:#a89a80; --dim-2:#7d725e;
+  --blue:#d9bf8c; --blue-bg:rgba(217,191,140,.10);
+  --green:#9ccaa8; --green-bg:rgba(156,202,168,.10);
+  --red:#df8f7e; --red-bg:rgba(223,143,126,.10);
+  --gold:#d9bf8c; --gold-bg:rgba(217,191,140,.10);
+  --purple:#d9bf8c; --glass:none; --glass-line:rgba(201,169,110,.18);
+  --hud:'Inter','Manrope',system-ui,sans-serif;
+  --serif:'Cormorant Garamond',Georgia,serif;
+  background:radial-gradient(120% 45% at 50% 0%,#1d1912 0%,#0b0a08 60%) fixed,#0b0a08!important;
+}
+html:has(body.theme-prive){background:#0b0a08}
+
+/* tira chanfros, grade e brilhos neon */
+body.theme-prive .card,body.theme-prive .kpi,body.theme-prive .hero,body.theme-prive .daily-strip,body.theme-prive .goal-card,body.theme-prive .extract-group,
+body.theme-prive .month-nav,body.theme-prive .alert,body.theme-prive .status-big,body.theme-prive .row-btn,body.theme-prive .cat-tag,body.theme-prive .badge-card,
+body.theme-prive .more-grid button,body.theme-prive .login-card,body.theme-prive .hud,body.theme-prive .term,body.theme-prive .field input,body.theme-prive .field select,
+body.theme-prive .field textarea,body.theme-prive .input,body.theme-prive .seg,body.theme-prive .toast,body.theme-prive .lim-edit input{
+  clip-path:none!important;border-radius:16px!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important}
+body.theme-prive .btn,body.theme-prive .chip,body.theme-prive .health-pill,body.theme-prive .seg-btn,body.theme-prive .mission-ico,body.theme-prive .tx-icon,
+body.theme-prive .cat-ico,body.theme-prive .icon-btn,body.theme-prive .chip-x,body.theme-prive .tag,body.theme-prive .mission-xp,body.theme-prive .lvl-ico,body.theme-prive .dd{
+  clip-path:none!important;border-radius:12px!important;box-shadow:none!important}
+body.theme-prive .chip,body.theme-prive .health-pill,body.theme-prive .tag,body.theme-prive .avatar,body.theme-prive .mission-xp{border-radius:999px!important}
+body.theme-prive .avatar{clip-path:none!important;background:#16130e;color:#d9bf8c;border:1px solid #3a3326}
+body.theme-prive .card,body.theme-prive .kpi,body.theme-prive .extract-group,body.theme-prive .month-nav,body.theme-prive .goal-card,body.theme-prive .daily-strip{
+  background:linear-gradient(160deg,#17140f,#110f0b)!important;border:1px solid rgba(201,169,110,.16)}
+body.theme-prive .hero{background:linear-gradient(160deg,#1b1710,#110f0b)!important;border:1px solid rgba(201,169,110,.28)}
+body.theme-prive .hero.neg{background:linear-gradient(160deg,#1d1311,#110f0b)!important}
+body.theme-prive .hud::before,body.theme-prive .hud::after{display:none}
+body.theme-prive *{text-shadow:none!important}
+body.theme-prive .bar>i,body.theme-prive .meter>i{box-shadow:none!important;animation:none!important}
+
+/* tipografia */
+body.theme-prive h1,body.theme-prive h2{font-family:var(--serif);font-weight:500;text-transform:none;letter-spacing:0;color:#f3ead9}
+body.theme-prive h1{font-size:2rem;line-height:1.05}
+body.theme-prive .card-head h3,body.theme-prive .section-label,body.theme-prive .kpi-label,body.theme-prive .hero-label{font-family:var(--hud);color:#a89a80;font-size:.68rem;letter-spacing:.22em;text-transform:uppercase;font-weight:600}
+body.theme-prive .hero-value,body.theme-prive .kpi-value,body.theme-prive .goal-pct,body.theme-prive .score-center b{font-family:var(--serif);font-weight:600;letter-spacing:0}
+body.theme-prive .hero-value{font-size:2.6rem}
+body.theme-prive .kpi-value{font-size:1.35rem}
+body.theme-prive .tx-amount{font-family:var(--serif);font-size:1.05rem;font-weight:600}
+body.theme-prive .brand,body.theme-prive .boot-logo{font-family:var(--serif);font-weight:600;letter-spacing:.02em}
+body.theme-prive .brand span,body.theme-prive .boot-logo span{color:#d9bf8c}
+body.theme-prive .month-label,body.theme-prive .bn-btn,body.theme-prive .nav-btn,body.theme-prive .seg-btn,body.theme-prive .btn,body.theme-prive .tag,body.theme-prive .day-head{font-family:var(--hud)}
+
+/* topo, menu, botões */
+body.theme-prive .topbar{background:rgba(11,10,8,.88);border-bottom:1px solid rgba(201,169,110,.14);box-shadow:none}
+body.theme-prive .health-pill.healthy{color:#d9bf8c;background:rgba(217,191,140,.08);border-color:rgba(217,191,140,.3)}
+body.theme-prive .health-pill.critical{animation:none}
+body.theme-prive .bottom-nav{background:rgba(16,14,11,.95);border-top:1px solid rgba(201,169,110,.16);box-shadow:none}
+body.theme-prive .bn-btn{text-transform:none;letter-spacing:0;font-size:.68rem;color:#7d725e}
+body.theme-prive .bn-btn.active{color:#d9bf8c}
+body.theme-prive .bn-fab,body.theme-prive .fab{clip-path:none!important;border-radius:50%!important;background:linear-gradient(145deg,#e9d2a0,#b38c4f)!important;color:#1a140a!important;box-shadow:0 8px 24px rgba(201,169,110,.25)!important;border:1px solid #e4c98f}
+body.theme-prive .btn-primary{background:linear-gradient(145deg,#e9d2a0,#b38c4f);color:#1a140a;border:1px solid #e4c98f}
+body.theme-prive .btn-ghost{background:transparent;border:1px solid rgba(201,169,110,.3);color:#e3d6bc}
+body.theme-prive .nav-btn.active{box-shadow:inset 2px 0 0 #d9bf8c;color:#f3ead9;background:rgba(217,191,140,.06)}
+body.theme-prive .sheet{clip-path:none!important;border-radius:24px 24px 0 0!important;background:#100e0b;border-top:1px solid rgba(201,169,110,.3)}
+body.theme-prive .sheet-handle{background:#5a4d35;box-shadow:none}
+body.theme-prive .field input:focus,body.theme-prive .input:focus{border-color:#c9a96e;box-shadow:none}
+body.theme-prive .link-btn{color:#d9bf8c}
+
+/* o jogo fica discreto: some do Início no Privé */
+body.theme-prive #game-player,body.theme-prive #game-daily,body.theme-prive #game-terminal,body.theme-prive #game-boss{display:none}
+body.theme-prive #prive-home{display:block}
+body.theme-prive #dash-greeting,body.theme-prive #dash-subtitle{display:none}
+body.theme-prive .page-head:has(#dash-greeting){display:none}
+body.theme-prive.hit::after{display:none}
+body.theme-prive .float-txt.xp{color:#d9bf8c}
+
+/* login */
+body.theme-prive #login-screen{background:radial-gradient(90% 55% at 50% 18%,#262014 0%,#0b0a08 65%)}
+body.theme-prive .login-card{background:transparent!important;border:none!important}
+body.theme-prive .holo,body.theme-prive .login-logo,body.theme-prive .login-subtitle{display:none}
+body.theme-prive .prive-mark{display:flex;flex-direction:column;align-items:center;gap:10px;margin:10px 0 22px}
+body.theme-prive .prive-mark span{font:600 .72rem var(--hud);letter-spacing:.38em;color:#b8a886}
+body.theme-prive .prive-mark em{font-family:var(--serif);font-size:1.7rem;color:#f3ead9}
+
+/* ── componentes Privé ── */
+.pv-greet p{margin:0;font-size:.82rem;color:#a89a80}
+.pv-greet h2{margin:4px 0 14px;font-size:1.85rem;line-height:1.1}
+.pv-card{display:flex;flex-direction:column;gap:10px;width:100%;text-align:left;border:1px solid rgba(201,169,110,.18);border-radius:20px;background:linear-gradient(160deg,#17140f,#110f0b);padding:18px;margin-bottom:12px;color:#efe7d8}
+.pv-hero{align-items:center;text-align:center;gap:4px;padding:22px 18px 18px;border-color:rgba(201,169,110,.3)}
+.pv-gauge{width:240px;height:144px;display:block}
+.pv-hero-num{display:flex;flex-direction:column;align-items:center;margin-top:-88px}
+.pv-kicker{display:block;font:600 .62rem 'Inter',sans-serif;letter-spacing:.24em;color:#8d8169;text-transform:uppercase}
+.pv-kicker.gold{color:#d9bf8c}
+.pv-big{display:block;font-family:'Cormorant Garamond',serif;font-weight:600;font-size:2.6rem;color:#f6ecd8;font-variant-numeric:lining-nums tabular-nums;line-height:1.1}
+.pv-big.neg{color:#e7a493}
+.pv-gold{color:#d9bf8c;font-size:.8rem}
+.pv-serif{display:block;font-family:'Cormorant Garamond',serif;font-size:1.35rem;color:#efe2c6;line-height:1.25;font-variant-numeric:lining-nums}
+.pv-sub{display:block;font-size:.84rem;line-height:1.55;color:#b8ab92}
+.pv-rule{display:block;width:100%;height:1px;background:linear-gradient(90deg,transparent,#3a3122,transparent);margin:16px 0 8px}
+.pv-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%;text-align:left}
+.pv-warn{display:block;margin-top:10px;font-size:.8rem;color:#e7a493;text-align:left}
+.pv-cta,.pv-link{color:#d9bf8c;font-size:.8rem}
+.pv-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;width:100%}
+.pv-mile{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;width:100%}
+.pv-mile b{font-weight:500;font-size:.92rem;color:#efe7d8}
+.pv-mile em{font-style:normal;font-size:.76rem;color:#b8a886;grid-row:1;grid-column:2}
+.pv-mile .pv-bar{grid-column:1/-1}
+.pv-bar{display:block;height:3px;border-radius:2px;background:#26211a;overflow:hidden}
+.pv-bar>i{display:block;height:100%;background:linear-gradient(90deg,#9c7c45,#ecd29b);border-radius:2px}
+.pv-letter{border-color:rgba(201,169,110,.3);background:linear-gradient(160deg,#1c1811,#13110d)}
+.pv-lead{font-size:1.3rem;color:#f3ead9}
+.pv-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.pv-mini{display:flex;flex-direction:column;gap:4px;text-align:left;border:1px solid rgba(201,169,110,.16);border-radius:16px;background:#12100c;padding:14px 12px;color:#efe7d8;min-width:0}
+.pv-mini .pv-serif{font-size:1.15rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pv-mini.gold{border-color:rgba(201,169,110,.35);background:#1a160f}
+.pv-mini.gold .pv-serif{color:#f3dca8}
+.pv-disc{display:flex;justify-content:space-between;align-items:center;width:100%;padding:14px 2px;border-top:1px solid #221d15;border-bottom:1px solid #221d15;color:#d9ccb3;font-size:.84rem;margin-bottom:12px}
+.pv-disc em{font-style:normal;font-size:.66rem;letter-spacing:.16em;color:#8d8169}
+.pv-scen{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pv-scen button{min-height:58px;border:1px solid #2e2819;background:#0f0d0a;color:#b8ab92;border-radius:12px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.pv-scen button.on{border-color:#c9a96e;background:#2a2316;color:#f3dca8}
+.pv-scen small{font-size:.6rem;letter-spacing:.12em}
+.pv-scen b{font-family:'Cormorant Garamond',serif;font-size:1.1rem;font-weight:600}
+.pv-timeline{position:relative;padding-left:30px;margin:8px 0 18px}
+.pv-timeline::before{content:"";position:absolute;left:10px;top:8px;bottom:8px;width:1px;background:linear-gradient(#c9a96e,#3a3122)}
+.pv-step{position:relative;padding-bottom:26px}
+.pv-step::before{content:"";position:absolute;left:-26px;top:2px;width:13px;height:13px;border-radius:50%;border:1px solid #5a4d35;background:#0b0a08}
+.pv-step.now::before{border-color:#c9a96e}
+.pv-step.done::before{background:#c9a96e;border-color:#c9a96e}
+.pv-step.dest::before{left:-29px;width:19px;height:19px;border-color:#e4c98f;background:radial-gradient(#e9d2a0,#9c7c45)}
+.pv-step small{font-size:.62rem;letter-spacing:.2em;color:#a89a80}
+.pv-step.now small{color:#d9bf8c}
+.pv-step b{display:block;font-family:'Cormorant Garamond',serif;font-weight:500;font-size:1.5rem;color:#f3ead9;margin:2px 0 6px}
+.pv-step p{margin:6px 0 0;font-size:.82rem;line-height:1.5;color:#a89a80}
+.pv-letter-head{display:flex;flex-direction:column;align-items:center;gap:6px;padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid #2a2418;text-align:center}
+.pv-letter-head b{font-size:1.6rem;text-transform:capitalize}
+.pv-mono{width:40px;height:40px;border:1px solid #b89a63;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:22px;color:#d9bf8c}
+.pv-quote{margin:0 0 16px;font-family:'Cormorant Garamond',serif;font-style:italic;font-size:1.35rem;line-height:1.35;color:#f0e2c4}
+.pv-sec{margin-bottom:16px}
+.pv-sec p{margin:6px 0 0;font-size:.88rem;line-height:1.6;color:#d6cab2}
+.pv-decision{border-color:rgba(201,169,110,.4)}
+.pv-sign{margin:8px 0 0;text-align:right;font-family:'Cormorant Garamond',serif;font-style:italic;font-size:1.15rem;color:#b8a886}
+/* no Cyberpunk, os componentes Privé usam a mesma estrutura (página A meta) */
+body:not(.theme-prive) .pv-card{border-radius:0;clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);background:rgba(6,16,32,.72);border-color:rgba(0,243,255,.3)}
+@media (min-width:900px){#prive-home{max-width:720px}}
+
+/* ── Modo discreto (os dois temas): valores borrados até tocar no olho ── */
+.eye-btn{padding:6px 8px}
+.eye-btn .eye-shut{display:none}
+body.privacy .eye-btn .eye-shut{display:inline}
+body.privacy .eye-btn .eye-open{display:none}
+body.privacy .money,body.privacy .hero-value,body.privacy .hero-meta b,body.privacy .kpi-value,body.privacy .tx-amount,body.privacy .cat-val,
+body.privacy .goal-amounts,body.privacy .kv b,body.privacy .compare-row .mono,body.privacy .day-head b,body.privacy #extract-summary,
+body.privacy .pv-mini .pv-serif,body.privacy .lim-row .mono,body.privacy canvas{filter:blur(9px);transition:filter .3s ease;user-select:none}
+.money,.hero-value,.kpi-value,.tx-amount,.pv-big{transition:filter .3s ease}
+
+/* ── Fluidez ── */
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.pv-card,.pv-mini,.pv-disc,.kpi,.tx-item,.cat-row,.goal-card{transition:transform .18s cubic-bezier(.2,.8,.2,1),border-color .2s,background-color .2s}
+.pv-card:active,.pv-mini:active,.kpi:active,.goal-card:active{transform:scale(.985)}
+.pv-arc{animation:pvdraw 1.2s cubic-bezier(.2,.8,.2,1) both}
+.pv-arc2{animation:pvdraw 1.6s .2s cubic-bezier(.2,.8,.2,1) both}
+@keyframes pvdraw{from{stroke-dasharray:0 999}}
+#prive-home>*{animation:pvrise .5s cubic-bezier(.2,.8,.2,1) both}
+#prive-home>*:nth-child(2){animation-delay:.05s}#prive-home>*:nth-child(3){animation-delay:.1s}#prive-home>*:nth-child(4){animation-delay:.15s}#prive-home>*:nth-child(5){animation-delay:.2s}#prive-home>*:nth-child(6){animation-delay:.25s}
+@keyframes pvrise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.pv-mile.done b{color:#a89a80}.pv-mile.now b{color:#f3ead9}
+.pv-range{width:100%;height:36px;margin:6px 0;-webkit-appearance:none;appearance:none;background:transparent}
+.pv-range::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,#9c7c45,#3a3122)}
+.pv-range::-moz-range-track{height:4px;border-radius:2px;background:#3a3122}
+.pv-range::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;margin-top:-11px;background:radial-gradient(circle at 35% 35%,#f3dfb2,#b38c4f);border:1px solid #e4c98f;box-shadow:0 4px 14px rgba(201,169,110,.35)}
+.pv-range::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f3dfb2,#b38c4f);border:1px solid #e4c98f}
+body:not(.theme-prive) .pv-range::-webkit-slider-runnable-track{background:linear-gradient(90deg,#00f3ff,#0a2a3a)}
+@media (prefers-reduced-motion:reduce){.pv-arc,.pv-arc2,#prive-home>*{animation:none}}
+
+/* ── Topo enxuto no celular ── */
+@media (max-width:520px){
+  .skin-btn .skin-label{display:none}
+  .topbar{gap:6px;padding-left:10px;padding-right:10px}
+  .topbar-right{gap:4px}
+  .chip{padding:6px 7px}
+}
+body.theme-prive #streak-badge,body.theme-prive .score-chip{display:none}
+/* ── Início do Privé sem duplicatas ── */
+body.theme-prive #page-dashboard>.month-nav,body.theme-prive #dash-hero,body.theme-prive #dash-kpis{display:none}

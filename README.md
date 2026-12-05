@@ -37,3 +37,9 @@ Só a pasta `public/` é publicada. O deploy de hosting só troca os arquivos do
 - `public/aiAdvisor.js`: IA tática local — missões diárias/semanais a partir do histórico (Modo Furtivo, Recarga de Escudo…), sugestão de limites pela média de até 3 meses, log do terminal (só no aparelho).
 - `public/cyberpunk-hud.css`: tema do app inteiro (#05080f, ciano/magenta/verde ácido, chanfros, grade, HUD).
 - Dado novo no Firestore: `userData/{uid}.budgets = { categoria: limiteMensal }`. XP/nível/HP/streak NÃO são gravados.
+
+## Cofre Privé — dez/2026 (branch feat/prive)
+- Dois modelos alternáveis em 1 clique (botão ◐ no topo e no login): Privé (private bank) e Cyberpunk. Escolha salva no aparelho.
+- `public/prive.js` + `public/theme-prive.css`: patrimônio líquido, marcos até o destino final (padrão R$ 1 milhão investido), rota com simulação mês a mês (dívida → reserva → investimento com juros compostos), controle deslizante de aporte, Carta do dia, modo discreto (olho esconde valores).
+- Dado novo no Firestore: `userData/{uid}.wealth` (dívida, reserva, investido, metas, taxa real, prazo).
+- Testes: `SKIN=cyber|prive python3 tests/suite.py` (76 cada) e `python3 tests/prive_suite.py` (26).

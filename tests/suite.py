@@ -1,4 +1,5 @@
-import json, time, datetime, random, copy
+import json, time, datetime, random, copy, os
+SKIN=os.environ.get('SKIN','cyber')
 from playwright.sync_api import sync_playwright
 mock=open('tests/fbmock.js').read()
 chart=open('/home/claude/vendor/node_modules/chart.js/dist/chart.umd.js').read()
@@ -20,7 +21,8 @@ with sync_playwright() as p:
         pg.on('console',lambda m: ERRS.append(f'{vp}:console:{m.text}') if m.type=='error' and 'vibrate' not in m.text and 'Error loading data' not in m.text else None)
         pg.on('dialog',lambda d:d.accept() if accept else d.dismiss())
         pg.goto('file:///home/claude/otimiza.ai/public/index.html')
-        pg.evaluate("([s,o])=>{localStorage.clear();localStorage.setItem('__seed',JSON.stringify(s));for(const k in o)localStorage.setItem(k,o[k])}",[seed,extra])
+        ex=dict(extra); ex.setdefault('cofre-skin',SKIN)
+        pg.evaluate("([s,o])=>{localStorage.clear();localStorage.setItem('__seed',JSON.stringify(s));for(const k in o)localStorage.setItem(k,o[k])}",[seed,ex])
         pg.reload(); pg.wait_for_timeout(1100)
         pg.evaluate("closeAllSheets()") if pg.evaluate("typeof closeAllSheets==='function'") else None
         return ctx,pg
@@ -75,7 +77,7 @@ with sync_playwright() as p:
     ok('Criar: valor 1.234,56 gravado como 1234.56',new['amount']==1234.56 and new['desc']=='Teste novo' and new['cat']=='market')
     ok('Criar: todos os lançamentos antigos preservados idênticos',w['txs'][1:]==orig['txs'])
     ok('Criar: metas, perfil e limites preservados',w['goals']==orig['goals'] and w['profile']==orig['profile'] and w['budgets']==orig['budgets'])
-    ok('Criar: campos gravados = mesmo formato + budgets',sorted(w.keys())==['badges','budgets','goals','profile','taskPoints','tasks','txs','updatedAt'])
+    ok('Criar: campos gravados = mesmo formato + budgets + wealth',sorted(w.keys())==['badges','budgets','goals','profile','taskPoints','tasks','txs','updatedAt','wealth'])
     nid=new['id']
     pg.evaluate("closeAllSheets()"); pg.evaluate(f"openTxSheet({nid})"); pg.wait_for_timeout(300); pg.click('#sheet >> text=✏️ Editar'); pg.wait_for_timeout(300)
     pg.fill('#tx-amount','99,90'); pg.click('#tx-save-btn'); pg.wait_for_timeout(400)
@@ -148,12 +150,12 @@ with sync_playwright() as p:
 
     print('\n== 6. Todas as telas e detalhes (sheets) ==')
     ctx,pg=mk((390,844),seedwith(budgets={'leisure':150,'food':400}))
-    for page in ['dashboard','extract','analytics','monthly','goals','insights','tasks','score','quest']:
+    for page in ['dashboard','extract','analytics','monthly','goals','insights','tasks','score','quest','rota']:
         pg.evaluate(f"navigateTo('{page}')"); pg.wait_for_timeout(250)
         ok(f'Tela {page} renderiza',pg.is_visible(f'#page-{page}') and len(pg.inner_text(f'#page-{page}'))>30)
     sheets=["openHealthSheet()","openHealthSheet(-1)","openStreakSheet()","openCategorySheet()","openWeeklySheet()","openKpiSheet('savings')","openKpiSheet('projection')","openKpiSheet('daily')",
       "openCompareSheet()","openTrendSheet()","openFixedSheet()","openWeekdaySheet()","openMoreSheet()","openInstallSheet()","openTaskSheet(1)","openBadgeSheet('b1')","openScoreSheet('ctrl')",
-      "openLevelSheet()","openXpSheet()","openHpSheet()","openBudgetSheet()",f"openGoalSheet({BASE['goals'][0]['id']})",f"openTxSheet({BASE['txs'][0]['id']})"]
+      "openLevelSheet()","openXpSheet()","openHpSheet()","openBudgetSheet()","openWealthSheet()","openCarta()",f"openGoalSheet({BASE['goals'][0]['id']})",f"openTxSheet({BASE['txs'][0]['id']})"]
     bad=[]
     for s_ in sheets:
         pg.evaluate("closeAllSheets()"); pg.evaluate(s_); pg.wait_for_timeout(120)
@@ -165,11 +167,11 @@ with sync_playwright() as p:
     pg.evaluate("closeAllSheets()"); ok('Anéis de medição na Jornada',pg.locator('#quest-player .ring').count()==3)
     # cliques nos cards do Início
     pg.evaluate("navigateTo('dashboard')"); pg.wait_for_timeout(200)
-    pg.click('#dash-kpis .kpi >> nth=1'); pg.wait_for_timeout(200)
+    pg.click('#prive-home .pv-mini >> nth=1' if SKIN=='prive' else '#dash-kpis .kpi >> nth=1'); pg.wait_for_timeout(200)
     ok('Card Despesas abre extrato filtrado',pg.is_visible('#page-extract') and 'Despesas' in pg.inner_text('#filter-chips'))
     pg.fill('#filter-q','Aluguel'); pg.wait_for_timeout(200); ok('Busca no extrato filtra',all('Aluguel' in x for x in pg.locator('#extract-list .tx-desc').all_inner_texts()) and pg.locator('#extract-list .tx-desc').count()>0)
     pg.evaluate("navigateTo('dashboard')"); pg.wait_for_timeout(200); pg.click('#health-pill'); pg.wait_for_timeout(200); ok('Barra de saúde abre análise',pg.inner_text('#sheet-title')=='Saúde financeira')
-    pg.evaluate("closeAllSheets()"); pg.evaluate("shiftMonth(-1)"); pg.wait_for_timeout(200); ok('Navegar mês anterior',pg.inner_text('#dash-month-label')!=pg.evaluate("monthInfo(0).label")); pg.evaluate("shiftMonth(0)")
+    pg.evaluate("closeAllSheets()"); pg.evaluate("shiftMonth(-1)"); pg.wait_for_timeout(200); ok('Navegar mês anterior',pg.evaluate("state.monthOffset")==-1 and pg.evaluate("document.getElementById('dash-month-label').textContent")!=pg.evaluate("monthInfo(0).label")); pg.evaluate("shiftMonth(0)")
     # export
     pg.evaluate("closeAllSheets()")
     with pg.expect_download() as d: pg.evaluate("exportCSV()")
@@ -203,7 +205,7 @@ with sync_playwright() as p:
     print('\n== 8. Login ==')
     ctx,pg=mk((390,844),seedwith(),{'__out':'1','cofre-last-email':'m@x.com'})
     ok('Tela de login aparece deslogado, e-mail lembrado',pg.is_visible('#login-screen') and pg.input_value('#login-email')=='m@x.com')
-    ok('Holograma do login presente',pg.locator('#login-screen svg.holo').count()==1)
+    ok('Login com a marca do tema ativo',pg.locator('#login-screen svg.holo').count()==1 and (pg.is_visible('.prive-mark') if SKIN=='prive' else pg.is_visible('svg.holo')))
     ok('Persistência LOCAL aplicada ao carregar',pg.evaluate('window.__persist')=='local')
     pg.evaluate("document.addEventListener('click',()=>{window.__inClick=true;setTimeout(()=>window.__inClick=false,0)},true)")
     pg.click('text=Continuar com Google'); pg.wait_for_timeout(400)
@@ -217,10 +219,10 @@ with sync_playwright() as p:
     for vp in [(360,740),(390,844),(768,1024),(1366,860)]:
         ctx,pg=mk(vp,seedwith(budgets={'leisure':150}))
         over=[]
-        for page in ['dashboard','extract','analytics','monthly','goals','insights','tasks','score','quest']:
+        for page in ['dashboard','extract','analytics','monthly','goals','insights','tasks','score','quest','rota']:
             pg.evaluate(f"navigateTo('{page}')"); pg.wait_for_timeout(200)
             if pg.evaluate("document.documentElement.scrollWidth>window.innerWidth+1"): over.append(page)
-            if vp[0]==360: pg.screenshot(path=f'/home/claude/shots/s360_{page}.png')
+            if vp[0]==360: pg.screenshot(path=f'/home/claude/shots/s360_{SKIN}_{page}.png')
         ok(f'{vp[0]}px: nenhuma tela com rolagem lateral',not over,over)
         ctx.close()
     b.close()

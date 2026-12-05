@@ -91,7 +91,7 @@ function buildBadges() {
 // ESTADO
 // ══════════════════════════════════════════════════════════════════════
 let state = {
-  user: null, txs: [], goals: [], tasks: buildTasks(), badges: buildBadges(), taskPoints: 0, budgets: {},
+  user: null, txs: [], goals: [], tasks: buildTasks(), badges: buildBadges(), taskPoints: 0, budgets: {}, wealth: null,
   profile: { dreams: '', debtOld: '', debtNext: '', objectives: '' },
   currentPage: 'dashboard', monthOffset: 0, theme: 'dark',
   filters: { type: 'all', cat: 'all', month: 'all', q: '' },
@@ -437,7 +437,7 @@ let dataReady = false;
 let unsubUserData = null;
 
 function resetLocalState() {
-  state.txs = []; state.goals = []; state.tasks = buildTasks(); state.badges = buildBadges(); state.taskPoints = 0; state.budgets = {};
+  state.txs = []; state.goals = []; state.tasks = buildTasks(); state.badges = buildBadges(); state.taskPoints = 0; state.budgets = {}; state.wealth = null;
   state.profile = { dreams: '', debtOld: '', debtNext: '', objectives: '' };
 }
 function applyUserDoc(doc) {
@@ -450,6 +450,7 @@ function applyUserDoc(doc) {
     state.taskPoints = data.taskPoints || 0;
     state.profile = data.profile || { dreams: '', debtOld: '', debtNext: '', objectives: '' };
     state.budgets = data.budgets && typeof data.budgets === 'object' && !Array.isArray(data.budgets) ? data.budgets : {};
+    state.wealth = data.wealth && typeof data.wealth === 'object' && !Array.isArray(data.wealth) ? data.wealth : null;
   } else resetLocalState();
 }
 function showDataError(show) {
@@ -493,7 +494,7 @@ async function saveUserData() {
   try {
     await db.collection('userData').doc(state.user.uid).set({
       txs: state.txs, goals: state.goals, tasks: state.tasks, badges: state.badges,
-      taskPoints: state.taskPoints, profile: state.profile, budgets: state.budgets || {},
+      taskPoints: state.taskPoints, profile: state.profile, budgets: state.budgets || {}, wealth: state.wealth || null,
       updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     });
     return true;
@@ -662,6 +663,7 @@ function openWeekdaySheet() {
 
 function openMoreSheet() {
   openSheet('Mais', `<div class="more-grid">
+    <button onclick="navigateTo('rota')"><i>◆</i>A meta<small>Rota e patrimônio</small></button>
     <button onclick="navigateTo('analytics')"><i>◎</i>Análises<small>Gráficos e recomendações</small></button>
     <button onclick="closeSheet();openBudgetSheet()"><i>🛡</i>Limites<small>Escudo por categoria</small></button>
     <button onclick="navigateTo('monthly')"><i>◷</i>Mensal<small>Fixos e variáveis</small></button>
@@ -1256,7 +1258,7 @@ function downloadFile(content, name, type) {
 function exportJSON() {
   if (!canWrite()) return;
   const payload = { app: 'Cofre.AI', exportedAt: new Date().toISOString(), user: { email: state.user.email, name: state.user.name },
-    data: { txs: state.txs, goals: state.goals, tasks: state.tasks, badges: state.badges, taskPoints: state.taskPoints, profile: state.profile, budgets: state.budgets } };
+    data: { txs: state.txs, goals: state.goals, tasks: state.tasks, badges: state.badges, taskPoints: state.taskPoints, profile: state.profile, budgets: state.budgets, wealth: state.wealth } };
   downloadFile(JSON.stringify(payload, null, 2), `cofre-backup-${todayStr()}.json`, 'application/json');
   showToast('Backup exportado!', '⬇️');
 }
