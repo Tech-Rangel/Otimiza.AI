@@ -260,7 +260,7 @@ function openCarta() {
     <div class="pv-sec"><span class="pv-kicker gold">O RISCO</span><p>${esc(risco)}</p></div>
     <div class="pv-card pv-decision"><span class="pv-kicker gold">A DECISÃO DE HOJE</span><span class="pv-serif" style="font-size:21px">${esc(recs[0] ? recs[0].t : 'Manter o ritmo')}</span><span class="pv-sub">${esc(recs[0] ? recs[0].d : '')}</span></div>
     <div class="btn-row"><button class="btn btn-ghost" onclick="openHealthSheet()">Análise completa</button><button class="btn btn-ghost" onclick="navigateTo('rota')">A rota</button></div>
-    <p class="note" style="text-align:center;margin-top:14px">Feita a partir dos seus lançamentos. As perguntas livres chegam com o assistente.</p>
+    <p class="note" style="text-align:center;margin-top:14px">Feita a partir dos seus lançamentos deste mês e dos anteriores.</p>
     <p class="pv-sign">— Seu CFO</p>`);
 }
 
